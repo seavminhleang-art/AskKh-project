@@ -152,7 +152,7 @@ export default function FooterComponent() {
                 </filter>
               </defs>
             </svg>
-            <div className="w-[234px] max-w-full rounded-lg bg-white p-3">
+            <div className={`w-[234px] max-w-full rounded-lg ${darkMode ? "bg-transparent" : "bg-white p-3"}`}>
               <img
                 src={istadLogo}
                 alt="ISTAD — Institute of Science and Technology Advanced Development"
@@ -160,7 +160,7 @@ export default function FooterComponent() {
                 height={4500}
                 loading="lazy"
                 className="block h-auto w-full object-contain"
-                style={{ filter: "url(#istad-footer-lettering)" }}
+                style={darkMode ? undefined : { filter: "url(#istad-footer-lettering)" }}
               />
             </div>
           </div>

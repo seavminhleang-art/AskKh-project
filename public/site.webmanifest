@@ -8,14 +8,14 @@
   "theme_color": "#102A56",
   "icons": [
     {
-      "src": "/nexa-orbit-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/nexa-favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/nexa-logo.png",
-      "sizes": "192x192 512x512",
+      "src": "/nexa-favicon.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }

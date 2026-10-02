@@ -9,7 +9,7 @@ const tools = [
   ["Numbered list", ListOrdered, "1. ", "", true], ["Quote", Quote, "> ", "", true],
   ["Link", LinkIcon, "[", "](https://example.com)"],
 ];
-export default function TextEditor({ id, name, value, onChange, placeholder, disabled = false, required = true, minLength = 20 }) {
+export default function TextEditor({ id, name, value, onChange, placeholder, disabled = false, required = true, minLength = 20, ariaInvalid, ariaDescribedBy }) {
   const { w } = useWorkspaceTranslation();
   const input = useRef(null);
   const [preview, setPreview] = useState(false);
@@ -35,7 +35,7 @@ export default function TextEditor({ id, name, value, onChange, placeholder, dis
       </div>
       <button className="text-editor-preview-button" type="button" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? w("Write") : w("Preview")}</button>
     </div>
-    <textarea ref={input} id={id} name={name} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} disabled={disabled} required={!preview && required} minLength={minLength} rows={7} style={preview ? { display: "none" } : undefined} onInvalid={() => setPreview(false)} onKeyDown={event => {
+    <textarea ref={input} id={id} name={name} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} disabled={disabled} required={!preview && required} minLength={minLength} aria-invalid={ariaInvalid} aria-describedby={ariaDescribedBy} rows={7} style={preview ? { display: "none" } : undefined} onInvalid={() => setPreview(false)} onKeyDown={event => {
       if ((event.ctrlKey || event.metaKey) && ["b", "i"].includes(event.key.toLowerCase())) { event.preventDefault(); const mark = event.key.toLowerCase() === "b" ? "**" : "*"; format(mark, mark); }
     }} />
     {preview && <div className="text-editor-preview">{value.trim() ? <FormattedText>{value}</FormattedText> : <span>{w("Your formatted text will appear here.")}</span>}</div>}

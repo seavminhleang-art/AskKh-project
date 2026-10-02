@@ -777,13 +777,13 @@ export default function Navbar({
               {/* Desktop Avatar Profile Dropdown */}
               <div
                 role="menu"
-                className={`absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-2xl z-50 p-2 flex flex-col gap-1 transition-all duration-200 ${
+                className={`absolute right-0 mt-2 w-64 rounded-2xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-2xl z-50 p-2 flex flex-col gap-1 transition-all duration-200 ${
                   profileOpen
                     ? "opacity-100 visible translate-y-0 pointer-events-auto"
                     : "opacity-0 invisible -translate-y-2 pointer-events-none"
                 }`}
               >
-                <div className="p-3 border-b border-gray-100 dark:border-gray-800/80 mb-1">
+                <div className="p-3 border-b border-gray-100 dark:border-gray-700 mb-1">
                   <p className="font-semibold text-base text-gray-900 dark:text-white truncate">
                     {userName}
                   </p>
@@ -798,10 +798,10 @@ export default function Navbar({
                 <Link
                   to="/dashboard"
                   role="menuitem"
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-brand-primary-light dark:hover:bg-gray-800 hover:text-brand-primary transition-colors no-underline"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-100 hover:bg-brand-primary-light dark:hover:bg-gray-700 hover:text-brand-primary dark:hover:text-blue-200 transition-colors no-underline"
                   onClick={() => setProfileOpen(false)}
                 >
-                  <LayoutDashboard size={18} className="text-brand-primary shrink-0" />
+                  <LayoutDashboard size={18} className="text-brand-primary dark:text-blue-300 shrink-0" />
                   <span>{t("dashboard", "Dashboard")}</span>
                 </Link>
 
@@ -809,20 +809,20 @@ export default function Navbar({
                 <Link
                   to="/dashboard/profile"
                   role="menuitem"
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-brand-primary-light dark:hover:bg-gray-800 hover:text-brand-primary transition-colors no-underline"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-100 hover:bg-brand-primary-light dark:hover:bg-gray-700 hover:text-brand-primary dark:hover:text-blue-200 transition-colors no-underline"
                   onClick={() => setProfileOpen(false)}
                 >
-                  <User size={18} className="text-brand-primary shrink-0" />
+                  <User size={18} className="text-brand-primary dark:text-blue-300 shrink-0" />
                   <span>{t("profile", "Profile")}</span>
                 </Link>
 
-                <div className="h-px bg-gray-100 dark:bg-gray-800 my-1" />
+                <div className="h-px bg-gray-100 dark:bg-gray-700 my-1" />
 
                 {/* Option 3: Logout */}
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex w-full items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer text-left border-none bg-transparent"
+                  className="flex w-full items-center gap-3 px-3 py-2.5 rounded-xl text-base font-medium text-gray-700 dark:text-gray-100 hover:bg-red-50 dark:hover:bg-red-950/50 hover:text-red-600 dark:hover:text-red-300 transition-colors cursor-pointer text-left border-none bg-transparent"
                 onClick={logoutPrompt.requestLogout}
                 >
                   <LogOut size={18} className="text-red-500 shrink-0" />

@@ -4,10 +4,16 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 
 import HashtagPicker from "../../features/tags/HashtagPicker";
 import { errorMessage } from "../../features/qa/model";
 const CodeEditor = lazy(() => import("./CodeEditor"));
+const createPostSchema = z.object({
+  title: z.string().trim().min(10, "Title must be at least 10 characters.").max(300, "Title must be 300 characters or fewer."),
+  content: z.string().trim().min(20, "Content must be at least 20 characters."),
+  codeSnippet: z.string().max(20000, "Code must be 20,000 characters or fewer."),
+});
 
 const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
   const { t } = useTranslation();
@@ -25,6 +31,7 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
   const [showCode, setShowCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [validationErrors, setValidationErrors] = useState({});
   const previewUrl = useRef(null);
   useEffect(
     () => () => {
@@ -55,16 +62,21 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting || tagBusy) return;
-    if (title.trim().length < 10 || content.trim().length < 20) {
-      setError(
-        "Use at least 10 characters for the title and 20 for the description.",
+    const validation = createPostSchema.safeParse({
+      title,
+      content,
+      codeSnippet: showCode ? codeSnippet : "",
+    });
+    if (!validation.success) {
+      setValidationErrors(
+        Object.fromEntries(
+          validation.error.issues.map((issue) => [issue.path[0], issue.message]),
+        ),
       );
+      setError("");
       return;
     }
-    if (codeSnippet.length > 20000) {
-      setError("Code must be 20,000 characters or fewer.");
-      return;
-    }
+    setValidationErrors({});
     setSubmitting(true);
     setError("");
     try {
@@ -99,6 +111,7 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
 
       <form
         aria-busy={submitting}
+        noValidate
         onSubmit={handleSubmit}
         className="grid grid-cols-1 xl:grid-cols-3 gap-6"
       >
@@ -124,18 +137,26 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
               </label>
               <input
                 type="text"
-                minLength={10}
                 maxLength={300}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
+                aria-invalid={Boolean(validationErrors.title)}
+                aria-describedby={validationErrors.title ? "post-title-error" : undefined}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setValidationErrors((current) => ({ ...current, title: undefined }));
+                }}
                 placeholder={t("create.blogTitleLabel")}
                 className={`w-full rounded-xl px-3 py-2 text-lg border focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
                   darkMode
                     ? "bg-zinc-800/80 border-zinc-700 text-slate-100 placeholder-zinc-500"
                     : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"
                 }`}
-                required
               />
+              {validationErrors.title && (
+                <p id="post-title-error" role="alert" className="mt-1 text-sm text-red-500">
+                  {validationErrors.title}
+                </p>
+              )}
             </div>
 
             <div>
@@ -151,11 +172,22 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
                 <TextEditor
                   id="community-description"
                   value={content}
-                  onChange={setContent}
+                  required={false}
+                  ariaInvalid={Boolean(validationErrors.content)}
+                  ariaDescribedBy={validationErrors.content ? "post-content-error" : undefined}
+                  onChange={(value) => {
+                    setContent(value);
+                    setValidationErrors((current) => ({ ...current, content: undefined }));
+                  }}
                   disabled={submitting}
                   placeholder={t("create.placeholderContent")}
                 />
               </div>
+              {validationErrors.content && (
+                <p id="post-content-error" role="alert" className="mt-1 text-sm text-red-500">
+                  {validationErrors.content}
+                </p>
+              )}
             </div>
           </div>
 
@@ -193,12 +225,20 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
                 </label>
                 <Suspense fallback={<p>Loading code editor…</p>}>
                   <CodeEditor
-                    value={codeSnippet}
-                    onChange={setCodeSnippet}
+                  value={codeSnippet}
+                  onChange={(value) => {
+                    setCodeSnippet(value);
+                    setValidationErrors((current) => ({ ...current, codeSnippet: undefined }));
+                  }}
                     language={codeLanguage}
                     darkMode={darkMode}
                   />
                 </Suspense>
+                {validationErrors.codeSnippet && (
+                  <p role="alert" className="text-sm text-red-500">
+                    {validationErrors.codeSnippet}
+                  </p>
+                )}
                 <p className="text-lg opacity-60">
                   {codeSnippet.length.toLocaleString()} / 20,000 characters
                 </p>
