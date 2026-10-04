@@ -1,16 +1,19 @@
 {
-"buildCommand": "npm run build",
-"outputDirectory": "dist",
-"framework": "vite",
-"rewrites": [
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/__forum_api/(.*)", "destination": "/api/forum" },
+    { "source": "/api/forum/(.*)", "destination": "/api/forum" },
     { "source": "/(.*)", "destination": "/index.html" }
-],
-"headers": [
+  ],
+  "headers": [
     {
-    "source": "/(.*)",
-    "headers": [
-        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin-allow-popups" }
-    ]
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cross-Origin-Opener-Policy", "value": "unsafe-none" }
+      ]
     }
-]
+  ]
 }

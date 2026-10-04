@@ -22,12 +22,16 @@
   },
   "post": {
     "views": "Views",
-    "likes": "Likes",
+    "likes": "Vote score",
     "comments": "Comments",
     "delete": "Delete Post",
     "placeholderInput": "What's on your mind?",
     "createPostBtn": "Create Post",
-    "noPosts": "No posts found."
+    "noPosts": "No posts found.",
+    "addBookmark": "Save bookmark",
+    "removeBookmark": "Remove bookmark",
+    "vote": "Upvote post",
+    "unvote": "Remove upvote"
   },
   "create": {
     "title": "Create New Post",
@@ -48,7 +52,19 @@
     "noDescription": "No description provided.",
     "commentsTitle": "Comments",
     "addCommentPlaceholder": "Write a comment...",
-    "commentBtn": "Comment"
+    "commentBtn": "Comment",
+    "uploadImage": "Add image",
+    "imageHint": "JPG, PNG, WebP or GIF · Maximum 5 MB",
+    "imageTypeError": "Choose a JPG, PNG, WebP or GIF image.",
+    "imageSizeError": "Choose a non-empty image up to 5 MB.",
+    "imageReadError": "Unable to read this image. Please try again.",
+    "imageLoading": "Loading image…",
+    "removeImage": "Remove image",
+    "codeSnippet": "Code snippet",
+    "codeLanguage": "Code language",
+    "codePlaceholder": "Paste your code snippet here...",
+    "loadingCodeEditor": "Loading code editor…",
+    "characters": "characters"
   },
   "sidebarRight": {
     "peopleYouKnow": "People You Know",

@@ -1,440 +1,496 @@
-import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  UploadCloud,
-  Send,
-  Bold,
-  Italic,
-  Underline,
-  Heading1,
-  Heading2,
-  Heading3,
-  List,
-  ListOrdered,
-  Link2,
-  Image as ImageIcon,
-  Code,
-  Music,
-  RotateCcw,
-  RotateCw,
-  Calendar,
-  ChevronRight,
-  ShieldCheck,
-  Eye,
-  MapPin,
-  Tag,
-  Clock
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { useTranslation } from "react-i18next";
+import { 
+  Package, 
+  FileText, 
+  Calendar, 
+  Globe, 
+  FolderTree, 
+  MapPin, 
+  MapPinCheck, 
+  Lock, 
+  Image as ImageIcon, 
+  X, 
+  AlertCircle, 
+  Loader2, 
+  Search, 
+  Sparkles,
+  ArrowRight,
+  ShieldCheck
+} from "lucide-react";
+import { useWorkspaceDataQuery, useWorkspaceSaveMutation } from "@/features/workspace/workspaceApi";
+import { rows, message } from "@/features/workspace/workspaceModel";
 
-export default function CreateReportForm({ onCancel, darkMode }) {
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+export default function CreateReportForm({ onCancel = () => {}, darkMode = false }) {
   const { t } = useTranslation();
-  const [reportType, setReportType] = useState('LOST'); // 'LOST' | 'FOUND'
-  const isLost = reportType === 'LOST';
+  const authenticated = useSelector((state) => Boolean(state.auth.accessToken));
+  const categories = useWorkspaceDataQuery({ resource: "categories" });
+  const locations = useWorkspaceDataQuery({ resource: "locations" });
+  const [save, state] = useWorkspaceSaveMutation();
+  const [error, setError] = useState("");
+  const [reportType, setReportType] = useState("lost");
+  const [photo, setPhoto] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const imageInput = useRef(null);
 
-  const [formData, setFormData] = useState({
-    title: '',
-    category: '',
-    description: '',
-    date: '',
-    location: '',
-    fullName: 'Sovanrith Chhun',
-    phoneNumber: '+855 12 345 678',
-    email: 'sovanrith@istad.edu.kh',
-    contactMethod: 'Email',
-    brandModel: '',
-    color: '',
-    uniqueFeatures: '',
-    visibility: 'Public (Everyone can see)'
-  });
+  useEffect(() => {
+    if (!photo) {
+      setPreviewUrl("");
+      return undefined;
+    }
+    const objectUrl = URL.createObjectURL(photo);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photo]);
 
-  const cardClass = `backdrop-blur-md rounded-3xl shadow-sm transition-colors duration-300 ${
-    darkMode
-      ? 'bg-zinc-900/90 border border-zinc-800 text-slate-100'
-      : 'bg-white/95 border border-gray-100 text-gray-800'
-  }`;
+  function chooseImage(file) {
+    if (!file) return;
+    if (!IMAGE_TYPES.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setError("Choose a JPG, PNG, WebP, or GIF image under 5 MB.");
+      return;
+    }
+    setPhoto(file);
+    setError("");
+  }
 
-  const inputClass = `w-full rounded-2xl px-3.5 py-2.5 text-xs transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-primary,#3b82f6)]/40 ${
-    darkMode
-      ? 'bg-zinc-950/60 border border-zinc-800 text-slate-100 placeholder-zinc-500'
-      : 'bg-gray-50 border border-gray-100 text-gray-800 placeholder-gray-400'
-  }`;
+  const input =
+    "block w-full rounded-xl border border-gray-300/60 dark:border-zinc-700/80 px-4 py-3 pl-11 mt-2 bg-white/50 dark:bg-zinc-800/50 text-gray-900 dark:text-zinc-100 placeholder-gray-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-sm text-sm";
+  
+  const selectStyle =
+    "block w-full rounded-xl border border-gray-300/60 dark:border-zinc-700/80 px-4 py-3 pl-11 mt-2 bg-white/50 dark:bg-zinc-800/50 text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all shadow-sm text-sm appearance-none cursor-pointer";
 
-  const labelClass = `block text-xs font-bold mb-1.5 ${darkMode ? 'text-slate-300' : 'text-gray-700'}`;
-  const optionClass = darkMode ? 'bg-zinc-900 text-slate-100' : 'bg-white text-gray-800';
+  async function submit(event) {
+    event.preventDefault();
+    if (state.isLoading) return;
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const title = form.get("title").trim();
+    const description = form.get("description").trim();
+    const location = form.get("freeTextLocation").trim();
+    if (!title || !description || (!location && !form.get("locationId"))) {
+      setError("Please enter a title, description, and at least one location detail.");
+      return;
+    }
+    try {
+      let photoUrl = photo ? null : (form.get("photoUrl") || "").trim() || null;
+      if (photo) {
+        const uploadForm = new FormData();
+        uploadForm.append("file", photo);
+        const uploadResult = await save({
+          resource: "image-upload",
+          action: "create",
+          body: uploadForm,
+        }).unwrap();
+        const uploadedFile = uploadResult?.data ?? uploadResult;
+        photoUrl = uploadedFile?.uri || uploadedFile?.url || uploadedFile?.fileUrl || uploadedFile?.name || uploadedFile?.fileName;
+        if (!photoUrl) throw new Error("Image upload did not return a usable image URL.");
+      }
+      await save({
+        resource: "reports",
+        action: "create",
+        body: {
+          itemType: reportType,
+          title,
+          description,
+          itemDate: form.get("itemDate"),
+          categoryId: form.get("categoryId")
+            ? Number(form.get("categoryId"))
+            : null,
+          locationId: form.get("locationId")
+            ? Number(form.get("locationId"))
+            : null,
+          freeTextLocation: location || null,
+          scope: form.get("scope"),
+          hiddenDetail: form.get("hiddenDetail").trim() || null,
+          photoUrl,
+        },
+      }).unwrap();
+      onCancel();
+    } catch (error) {
+      setError(message(error));
+    }
+  }
 
   return (
-    <main className={`max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-1 transition-colors duration-300 font-[family-name:var(--font-brand)] ${
-      darkMode ? 'text-slate-100' : 'text-gray-900'
-    }`}>
-      {/* TOGGLE REPORT TYPE */}
-      <div className="mb-6 flex justify-center">
-        <div className={`backdrop-blur-md p-1 rounded-2xl inline-flex gap-1 shadow-sm transition-colors duration-300 ${
-          darkMode ? 'bg-zinc-900/90 border border-zinc-800' : 'bg-white/95 border border-gray-100'
-        }`}>
-          <button
-            type="button"
-            onClick={() => setReportType('LOST')}
-            className={`px-6 py-2 rounded-xl text-xs font-extrabold transition-all duration-200 ${
-              isLost
-                ? 'bg-red-500 text-white shadow-sm'
-                : darkMode
-                ? 'text-slate-400 hover:text-slate-100'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            {t('reportFormToggleLost')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setReportType('FOUND')}
-            className={`px-6 py-2 rounded-xl text-xs font-extrabold transition-all duration-200 ${
-              !isLost
-                ? 'bg-amber-500 text-white shadow-sm'
-                : darkMode
-                ? 'text-slate-400 hover:text-slate-100'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            {t('reportFormToggleFound')}
-          </button>
+    <main
+      className={`max-w-3xl mx-auto rounded-3xl shadow-2xl border backdrop-blur-xl p-6 sm:p-10 transition-all duration-300 ${
+        darkMode 
+          ? "bg-zinc-900/90 border-zinc-800 text-zinc-100 shadow-indigo-950/20" 
+          : "bg-white/90 border-gray-100 text-gray-900 shadow-xl"
+      }`}
+    >
+      {/* Header section with icon & close action */}
+      <div className="flex items-center justify-between pb-6 mb-6 border-b border-gray-200/60 dark:border-zinc-800">
+        <div className="flex items-center gap-3">
+          <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/50">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{t("feedReportBtn")}</h1>
+            <p className="text-xs sm:text-sm text-gray-500 dark:text-zinc-400 mt-0.5">
+              Help reunite lost items with their rightful owners quickly.
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="p-2.5 rounded-xl border border-gray-200 dark:border-zinc-700 hover:bg-gray-100 dark:hover:bg-zinc-800 transition text-gray-500 dark:text-zinc-400 hover:text-gray-700 dark:hover:text-zinc-200"
+          aria-label={t("reportCancelBtn")}
+        >
+          <X className="w-5 h-5" />
+        </button>
       </div>
 
-      {/* BREADCRUMB & HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className={`text-2xl md:text-3xl font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-            {isLost ? t('reportFormTitleLost') : t('reportFormTitleFound')}
-          </h1>
-          <p className={`text-xs md:text-sm mt-1 ${darkMode ? 'text-slate-400' : 'text-gray-500'}`}>
-            {isLost ? t('reportFormSubtitleLost') : t('reportFormSubtitleFound')}
-          </p>
+      {!authenticated ? (
+        <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-gray-300 dark:border-zinc-700 bg-gray-50/50 dark:bg-zinc-800/30">
+          <ShieldCheck className="w-12 h-12 text-indigo-500 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">Authentication Required</h3>
+          <p className="text-sm text-gray-500 dark:text-zinc-400 mb-6">You need to be signed in to submit a lost or found report.</p>
+          <div className="flex justify-center gap-4">
+            <Link 
+              to="/login"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2.5 shadow-lg shadow-indigo-600/20 transition"
+            >
+              Sign in to report an item
+            </Link>
+            <button 
+              onClick={onCancel} 
+              className="rounded-xl border border-gray-300 dark:border-zinc-700 px-6 py-2.5 font-medium hover:bg-gray-100 dark:hover:bg-zinc-800 transition"
+            >
+              {t("reportCancelBtn")}
+            </button>
+          </div>
         </div>
-
-        <div className={`flex items-center gap-1.5 text-xs ${darkMode ? 'text-slate-400' : 'text-gray-500'}`}>
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`transition-colors ${darkMode ? 'hover:text-blue-400' : 'hover:text-[var(--color-brand-primary,#3b82f6)]'}`}
-          >
-            {t('home')}
-          </button>
-          <ChevronRight size={12} />
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`transition-colors ${darkMode ? 'hover:text-blue-400' : 'hover:text-[var(--color-brand-primary,#3b82f6)]'}`}
-          >
-            {t('reportFormBreadcrumbLostFound')}
-          </button>
-          <ChevronRight size={12} />
-          <span className={`font-medium ${darkMode ? 'text-blue-400' : 'text-[var(--color-brand-primary,#3b82f6)]'}`}>
-            {isLost ? t('reportFormTitleLost') : t('reportFormTitleFound')}
-          </span>
-        </div>
-      </div>
-
-      {/* MAIN FORM GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* LEFT / CENTER COLUMN */}
-        <div className="lg:col-span-2 space-y-6">
-
-          {/* ITEM INFORMATION SECTION */}
-          <div className={`${cardClass} p-6 space-y-5`}>
-            <h3 className={`text-sm font-bold flex items-center gap-2 ${darkMode ? 'text-blue-400' : 'text-[var(--color-brand-primary,#3b82f6)]'}`}>
-              <Tag size={16} /> {t('reportFormItemDetails')}
-            </h3>
+      ) : (
+        <form
+          onSubmit={submit}
+          className="space-y-6"
+          aria-busy={state.isLoading}
+        >
+          <fieldset disabled={state.isLoading} className="space-y-6">
             
-            <div>
-              <label className={labelClass}>
-                {t('reportFormItemNameLabel')} <span className="text-red-500">*</span>
+            {/* Lost / Found Toggle Switch */}
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">
+                Report Status
               </label>
-              <input
-                type="text"
-                placeholder={isLost ? t('reportFormItemNamePlaceholderLost') : t('reportFormItemNamePlaceholderFound')}
-                className={inputClass}
-                value={formData.title}
-                onChange={(e) => setFormData({...formData, title: e.target.value})}
-              />
+              <div className="grid grid-cols-2 gap-3 p-1.5 rounded-2xl bg-gray-100/80 dark:bg-zinc-800/80 border border-gray-200/60 dark:border-zinc-700/60">
+                {["lost", "found"].map((type) => {
+                  const isActive = type === reportType;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setReportType(type)}
+                      className={`flex items-center justify-center gap-2 rounded-xl py-3 font-semibold text-sm transition-all duration-200 ${
+                        isActive 
+                          ? type === "lost" 
+                            ? "bg-rose-600 text-white shadow-md shadow-rose-600/25" 
+                            : "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
+                          : "text-gray-600 dark:text-zinc-300 hover:text-gray-900 dark:hover:text-white"
+                      }`}
+                    >
+                      {type === "lost" ? <Package className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+                      {t(
+                        type === "lost"
+                          ? "reportFormToggleLost"
+                          : "reportFormToggleFound"
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className={labelClass}>
-                  {t('reportCategoryLabel')} <span className="text-red-500">*</span>
-                </label>
-                <select
-                  className={`${inputClass} cursor-pointer`}
-                  value={formData.category}
-                  onChange={(e) => setFormData({...formData, category: e.target.value})}
-                >
-                  <option value="" className={optionClass}>{t('reportFormCategorySelectPlaceholder')}</option>
-                  <option value="Electronics" className={optionClass}>{t('reportFormCategoryElectronics')}</option>
-                  <option value="Bags & Backpacks" className={optionClass}>{t('reportFormCategoryBags')}</option>
-                  <option value="Clothing" className={optionClass}>{t('reportFormCategoryClothing')}</option>
-                  <option value="Accessories" className={optionClass}>{t('reportFormCategoryAccessories')}</option>
-                  <option value="Keys" className={optionClass}>{t('reportFormCategoryKeys')}</option>
-                  <option value="Books & Documents" className={optionClass}>{t('reportFormCategoryBooks')}</option>
-                  <option value="Others" className={optionClass}>{t('reportFormCategoryOthers')}</option>
-                </select>
+            {/* Error Alert Box */}
+            {error && (
+              <div role="alert" className="flex items-center gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-sm animate-shake">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 text-rose-500" />
+                <span>{error}</span>
               </div>
+            )}
 
-              <div>
-                <label className={labelClass}>{t('reportFormBrandLabel')}</label>
-                <input
-                  type="text"
-                  placeholder={t('reportFormBrandPlaceholder')}
-                  className={inputClass}
-                  value={formData.brandModel}
-                  onChange={(e) => setFormData({...formData, brandModel: e.target.value})}
+            {/* Item Name */}
+            <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+              Item name <span className="text-rose-500">*</span>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                  <Package className="w-4 h-4 mt-2" />
+                </div>
+                <input 
+                  className={input} 
+                  name="title" 
+                  required 
+                  maxLength={300} 
+                  placeholder="e.g., MacBook Pro 14-inch Space Gray"
                 />
               </div>
-            </div>
+            </label>
 
-            {/* DESCRIPTION WITH RICH TEXT TOOLBAR */}
-            <div>
-              <label className={labelClass}>
-                {t('reportDescriptionLabel')} <span className="text-red-500">*</span>
-              </label>
-              
-              <div className={`rounded-2xl overflow-hidden transition-colors focus-within:ring-2 focus-within:ring-[var(--color-brand-primary,#3b82f6)]/40 ${
-                darkMode ? 'bg-zinc-950/60 border border-zinc-800' : 'bg-gray-50 border border-gray-100'
-              }`}>
-                {/* Rich Text Toolbar */}
-                <div className={`flex flex-wrap items-center gap-1 p-2 border-b transition-colors ${
-                  darkMode ? 'bg-zinc-900/80 border-zinc-800 text-slate-300' : 'bg-gray-100 border-gray-200 text-gray-600'
-                }`}>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarBold')}><Bold size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarItalic')}><Italic size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarUnderline')}><Underline size={14} /></button>
-                  <span className={`w-px h-4 mx-1 ${darkMode ? 'bg-zinc-800' : 'bg-gray-300'}`}></span>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarH1')}><Heading1 size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarH2')}><Heading2 size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarH3')}><Heading3 size={14} /></button>
-                  <span className={`w-px h-4 mx-1 ${darkMode ? 'bg-zinc-800' : 'bg-gray-300'}`}></span>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarBulletList')}><List size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarNumberedList')}><ListOrdered size={14} /></button>
-                  <span className={`w-px h-4 mx-1 ${darkMode ? 'bg-zinc-800' : 'bg-gray-300'}`}></span>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarLink')}><Link2 size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarImage')}><ImageIcon size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarCode')}><Code size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarAudio')}><Music size={14} /></button>
-                  <span className={`w-px h-4 mx-1 ${darkMode ? 'bg-zinc-800' : 'bg-gray-300'}`}></span>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarUndo')}><RotateCcw size={14} /></button>
-                  <button type="button" className={`p-1.5 rounded transition ${darkMode ? 'hover:bg-zinc-800' : 'hover:bg-gray-200'}`} title={t('reportFormToolbarRedo')}><RotateCw size={14} /></button>
+            {/* Description */}
+            <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+              {t("reportDescriptionLabel")} <span className="text-rose-500">*</span>
+              <div className="relative">
+                <div className="absolute top-3.5 left-0 pl-3.5 flex items-start pointer-events-none text-gray-400 dark:text-zinc-500">
+                  <FileText className="w-4 h-4" />
                 </div>
-
                 <textarea
+                  className={`${input} pl-11 pt-3`}
+                  name="description"
+                  required
                   rows={4}
-                  placeholder={t('reportDescriptionPlaceholder')}
-                  className={`w-full p-3.5 text-xs bg-transparent focus:outline-none resize-y ${
-                    darkMode ? 'text-slate-100 placeholder-zinc-500' : 'text-gray-800 placeholder-gray-400'
-                  }`}
-                  value={formData.description}
-                  onChange={(e) => setFormData({...formData, description: e.target.value})}
+                  placeholder="Provide detailed description including brand, color, stickers, or unique marks..."
                 />
               </div>
-            </div>
+            </label>
 
-            {/* COLOR & UNIQUE FEATURES */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className={labelClass}>{t('reportFormColorLabel')}</label>
-                <input
-                  type="text"
-                  placeholder={t('reportFormColorPlaceholder')}
-                  className={inputClass}
-                  value={formData.color}
-                  onChange={(e) => setFormData({...formData, color: e.target.value})}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>{t('reportFormUniqueFeaturesLabel')}</label>
-                <input
-                  type="text"
-                  placeholder={t('reportFormUniqueFeaturesPlaceholder')}
-                  className={inputClass}
-                  value={formData.uniqueFeatures}
-                  onChange={(e) => setFormData({...formData, uniqueFeatures: e.target.value})}
-                />
-              </div>
-            </div>
-
-            {/* TIME AND LOCATION */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              <div>
-                <label className={`${labelClass} flex items-center gap-1`}>
-                  <Clock size={13} /> {isLost ? t('reportFormDateLabelLost') : t('reportFormDateLabelFound')} <span className="text-red-500">*</span>
-                </label>
+            {/* Grid for Date, Scope, Category, Location */}
+            <div className="grid sm:grid-cols-2 gap-5">
+              <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+                Date <span className="text-rose-500">*</span>
                 <div className="relative">
-                  <input
-                    type="text"
-                    placeholder={t('reportFormDatePlaceholder')}
-                    className={`${inputClass} pr-9`}
-                    value={formData.date}
-                    onChange={(e) => setFormData({...formData, date: e.target.value})}
-                  />
-                  <Calendar size={14} className={`absolute right-3 top-3 ${darkMode ? 'text-zinc-500' : 'text-gray-400'}`} />
-                </div>
-              </div>
-
-              <div>
-                <label className={`${labelClass} flex items-center gap-1`}>
-                  <MapPin size={13} /> {isLost ? t('reportFormLocationLabelLost') : t('reportFormLocationLabelFound')} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder={t('reportLocationPlaceholder')}
-                  className={inputClass}
-                  value={formData.location}
-                  onChange={(e) => setFormData({...formData, location: e.target.value})}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* CONTACT DETAILS SECTION */}
-          <div className={`${cardClass} p-6 space-y-4`}>
-            <h3 className={`text-sm font-bold flex items-center gap-2 ${darkMode ? 'text-blue-400' : 'text-[var(--color-brand-primary,#3b82f6)]'}`}>
-              <ShieldCheck size={16} /> {t('reportFormContactSectionTitle')}
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className={labelClass}>{t('reportFormFullNameLabel')}</label>
-                <input
-                  type="text"
-                  className={inputClass}
-                  value={formData.fullName}
-                  onChange={(e) => setFormData({...formData, fullName: e.target.value})}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>{t('reportFormPhoneLabel')}</label>
-                <input
-                  type="text"
-                  className={inputClass}
-                  value={formData.phoneNumber}
-                  onChange={(e) => setFormData({...formData, phoneNumber: e.target.value})}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>{t('reportFormEmailLabel')}</label>
-                <input
-                  type="email"
-                  className={inputClass}
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>{t('reportFormContactMethodLabel')}</label>
-                <select
-                  className={`${inputClass} cursor-pointer`}
-                  value={formData.contactMethod}
-                  onChange={(e) => setFormData({...formData, contactMethod: e.target.value})}
-                >
-                  <option value="Email" className={optionClass}>{t('reportFormContactEmail')}</option>
-                  <option value="Phone" className={optionClass}>{t('reportFormContactPhone')}</option>
-                  <option value="Telegram" className={optionClass}>{t('reportFormContactTelegram')}</option>
-                  <option value="Campus Office" className={optionClass}>{t('reportFormContactOffice')}</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* FORM ACTIONS */}
-          <div className="flex items-center gap-3 pt-2">
-            <button
-              onClick={onCancel}
-              className={`text-white font-semibold text-xs px-6 py-3 rounded-2xl shadow-sm transition-all duration-200 flex items-center gap-2 cursor-pointer ${
-                isLost
-                  ? 'bg-[var(--color-brand-primary,#3b82f6)] hover:opacity-90'
-                  : 'bg-amber-500 hover:bg-amber-600'
-              }`}
-            >
-              <Send size={14} /> {isLost ? t('reportFormSubmitLost') : t('reportFormSubmitFound')}
-            </button>
-            <button
-              onClick={onCancel}
-              className={`font-semibold text-xs px-6 py-3 rounded-2xl transition cursor-pointer backdrop-blur-md ${
-                darkMode
-                  ? 'bg-zinc-900/90 border border-zinc-800 text-slate-300 hover:bg-zinc-800'
-                  : 'bg-white/95 border border-gray-100 text-gray-700 hover:bg-gray-100'
-              }`}
-            >
-              {t('reportCancelBtn')}
-            </button>
-          </div>
-
-        </div>
-
-        {/* RIGHT COLUMN */}
-        <div className="space-y-6">
-
-          {/* IMAGE UPLOAD SECTION */}
-          <div className={`${cardClass} p-5`}>
-            <h3 className={`text-sm font-bold mb-3 ${darkMode ? 'text-white' : 'text-gray-900'}`}>{t('reportFormUploadTitle')}</h3>
-            <div className={`border-2 border-dashed rounded-2xl p-6 text-center transition cursor-pointer ${
-              darkMode
-                ? 'border-zinc-800 hover:border-blue-500 bg-zinc-950/60'
-                : 'border-gray-200 hover:border-[var(--color-brand-primary,#3b82f6)] bg-gray-50'
-            }`}>
-              <UploadCloud size={32} className={`mx-auto mb-2 ${darkMode ? 'text-blue-400' : 'text-[var(--color-brand-primary,#3b82f6)]'}`} />
-              <p className={`text-xs font-semibold ${darkMode ? 'text-slate-300' : 'text-gray-700'}`}>{t('reportFormUploadHint')}</p>
-              <p className={`text-[10px] mt-1 ${darkMode ? 'text-slate-500' : 'text-gray-400'}`}>{t('reportFormUploadFormats')}</p>
-            </div>
-          </div>
-
-          {/* PRIVACY & VISIBILITY SETTINGS */}
-          <div className={`${cardClass} p-5 space-y-4`}>
-            <h3 className={`text-sm font-bold flex items-center gap-2 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-              <Eye size={15} /> {t('reportFormVisibilityTitle')}
-            </h3>
-            
-            <div className="space-y-3">
-              <label className={`flex items-start gap-2.5 text-xs cursor-pointer ${darkMode ? 'text-slate-300' : 'text-gray-600'}`}>
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={formData.visibility.includes('Public')}
-                  onChange={() => setFormData({...formData, visibility: 'Public (Everyone can see)'})}
-                  className={`mt-0.5 text-[var(--color-brand-primary,#3b82f6)] focus:ring-[var(--color-brand-primary,#3b82f6)] ${
-                    darkMode ? 'bg-zinc-950 border-zinc-800' : ''
-                  }`}
-                />
-                <div>
-                  <span className={`font-semibold block ${darkMode ? 'text-slate-200' : 'text-gray-800'}`}>{t('reportFormVisibilityPublicLabel')}</span>
-                  <span className={`text-[11px] ${darkMode ? 'text-slate-500' : 'text-gray-500'}`}>{t('reportFormVisibilityPublicDesc')}</span>
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                    <Calendar className="w-4 h-4 mt-2" />
+                  </div>
+                  <input className={input} type="date" name="itemDate" required />
                 </div>
               </label>
 
-              <label className={`flex items-start gap-2.5 text-xs cursor-pointer ${darkMode ? 'text-slate-300' : 'text-gray-600'}`}>
-                <input
-                  type="radio"
-                  name="visibility"
-                  checked={formData.visibility.includes('Security Only')}
-                  onChange={() => setFormData({...formData, visibility: 'Campus Security Only'})}
-                  className={`mt-0.5 text-[var(--color-brand-primary,#3b82f6)] focus:ring-[var(--color-brand-primary,#3b82f6)] ${
-                    darkMode ? 'bg-zinc-950 border-zinc-800' : ''
-                  }`}
-                />
-                <div>
-                  <span className={`font-semibold block ${darkMode ? 'text-slate-200' : 'text-gray-800'}`}>{t('reportFormVisibilitySecurityLabel')}</span>
-                  <span className={`text-[11px] ${darkMode ? 'text-slate-500' : 'text-gray-500'}`}>{t('reportFormVisibilitySecurityDesc')}</span>
+              <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+                Scope
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                    <Globe className="w-4 h-4 mt-2" />
+                  </div>
+                  <select className={selectStyle} name="scope">
+                    <option value="istad">ISTAD Campus</option>
+                    <option value="public">Public Community</option>
+                  </select>
+                </div>
+              </label>
+
+              <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+                Category
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                    <FolderTree className="w-4 h-4 mt-2" />
+                  </div>
+                  <select
+                    className={selectStyle}
+                    name="categoryId"
+                    disabled={categories.isLoading || categories.isError}
+                  >
+                    <option value="">Uncategorized</option>
+                    {rows(categories.data).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name || item.categoryName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </label>
+
+              <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+                Campus location
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                    <MapPin className="w-4 h-4 mt-2" />
+                  </div>
+                  <select
+                    className={selectStyle}
+                    name="locationId"
+                    disabled={locations.isLoading || locations.isError}
+                  >
+                    <option value="">Other location</option>
+                    {rows(locations.data).map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {[item.building, item.floor, item.room]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </label>
             </div>
-          </div>
 
-        </div>
+            {/* Query error handling */}
+            {[categories, locations].map(
+              (query, index) =>
+                query.isError && (
+                  <div role="alert" key={index} className="flex items-center justify-between p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-sm border border-amber-200 dark:border-amber-900/50">
+                    <span>{message(query.error)}</span>
+                    <button 
+                      type="button" 
+                      onClick={query.refetch}
+                      className="px-3 py-1 rounded-lg bg-amber-600 text-white font-medium text-xs hover:bg-amber-700 transition"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                ),
+            )}
 
-      </div>
+            {/* Location details (free text) */}
+            <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+              Location details
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                  <MapPinCheck className="w-4 h-4 mt-2" />
+                </div>
+                <input
+                  className={input}
+                  name="freeTextLocation"
+                  placeholder={t("reportLocationPlaceholder")}
+                />
+              </div>
+            </label>
+
+            {/* Private identifying detail */}
+            <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+              Private identifying detail
+              <div className="relative">
+                <div className="absolute top-3.5 left-0 pl-3.5 flex items-start pointer-events-none text-gray-400 dark:text-zinc-500">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <textarea
+                  className={`${input} pl-11 pt-3`}
+                  name="hiddenDetail"
+                  rows={3}
+                  placeholder="A detail only the owner would know (e.g., serial number, wallpaper, contents)"
+                />
+              </div>
+              <span className="text-xs text-gray-400 dark:text-zinc-500 mt-1 block">
+                Hidden from public view to verify rightful ownership during claims.
+              </span>
+            </label>
+
+            <div className="space-y-2">
+              <span className="block text-sm font-medium text-gray-700 dark:text-zinc-300">Choose an image (optional)</span>
+              <input
+                ref={imageInput}
+                type="file"
+                accept={IMAGE_TYPES.join(",")}
+                className="sr-only"
+                aria-label="Choose an image for this report"
+                onChange={(event) => {
+                  chooseImage(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => imageInput.current?.click()} className="inline-flex items-center gap-2 rounded-xl border border-gray-300 dark:border-zinc-700 px-4 py-2.5 text-sm font-semibold hover:bg-gray-100 dark:hover:bg-zinc-800 transition">
+                  <ImageIcon className="w-4 h-4" />{photo ? "Choose a different image" : "Choose from device"}
+                </button>
+                <span className="text-xs text-gray-500 dark:text-zinc-400">JPG, PNG, WebP, or GIF · Up to 5 MB</span>
+              </div>
+              {previewUrl && (
+                <div className="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-zinc-700 p-3">
+                  <img src={previewUrl} alt="Selected item preview" className="h-16 w-16 rounded-lg object-cover" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{photo.name}</span>
+                  <button type="button" onClick={() => setPhoto(null)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800" aria-label="Remove selected image"><X className="h-4 w-4" /></button>
+                </div>
+              )}
+            </div>
+
+            {/* URL is an alternative when the image is already hosted. */}
+            <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300">
+              Or use an image URL (optional)
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500">
+                  <ImageIcon className="w-4 h-4 mt-2" />
+                </div>
+                <input
+                  className={input}
+                  name="photoUrl"
+                  type="url"
+                  pattern="https?://.+"
+                  disabled={Boolean(photo)}
+                  placeholder="https://example.com/item-photo.jpg"
+                />
+              </div>
+              {photo && <span className="mt-1 block text-xs text-gray-500 dark:text-zinc-400">Remove the selected image to use a URL instead.</span>}
+            </label>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200/60 dark:border-zinc-800">
+              <button
+                type="submit"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3.5 shadow-lg shadow-indigo-600/25 disabled:opacity-50 transition-all cursor-pointer"
+                disabled={state.isLoading}
+              >
+                {state.isLoading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span>Publishing…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {t(
+                        reportType === "lost"
+                          ? "reportFormSubmitLost"
+                          : "reportFormSubmitFound"
+                      )}
+                    </span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="rounded-xl border border-gray-300 dark:border-zinc-700 hover:bg-gray-100 dark:hover:bg-zinc-800 px-6 py-3.5 font-semibold text-gray-700 dark:text-zinc-300 transition cursor-pointer"
+              >
+                {t("reportCancelBtn")}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
     </main>
+  );
+}
+
+// Interactive Live Preview Wrapper Component
+export function App() {
+  const [isDark, setIsDark] = useState(false);
+
+  return (
+    <div className={`min-h-screen p-4 sm:p-8 transition-colors duration-300 ${isDark ? "bg-zinc-950 text-white" : "bg-gradient-to-br from-indigo-50/50 via-gray-50 to-blue-50/50 text-gray-900"}`}>
+      <div className="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border border-gray-200/80 dark:border-zinc-800 shadow-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/30">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="font-bold text-lg">CreateReportForm Showcase</h2>
+            <p className="text-xs text-gray-500 dark:text-zinc-400">Toggle theme to inspect styling in light and dark mode</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsDark(false)}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${!isDark ? "bg-indigo-600 text-white shadow" : "bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"}`}
+          >
+            Light Mode
+          </button>
+          <button
+            onClick={() => setIsDark(true)}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold transition ${isDark ? "bg-indigo-600 text-white shadow" : "bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"}`}
+          >
+            Dark Mode
+          </button>
+        </div>
+      </div>
+
+      <CreateReportForm darkMode={isDark} onCancel={() => alert("Cancel action triggered!")} />
+    </div>
   );
 }

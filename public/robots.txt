@@ -1,0 +1,52 @@
+User-agent: *
+Allow: /
+Allow: /community/qa
+Allow: /community/lost-found
+Allow: /leaderboard
+Allow: /about
+Allow: /terms
+Allow: /privacy-policy
+Allow: /privacy
+Allow: /questions/
+
+# Disallow private user workspace & administrative areas from search indexation
+Disallow: /dashboard/
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /verify-email
+Disallow: /auth/verify-email
+Disallow: /verify
+Disallow: /reset-password
+Disallow: /auth/reset-password
+Disallow: /reset
+Disallow: /forgot-password
+Disallow: /__forum_api/
+
+# Social and Search Engine Bots
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: TelegramBot
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+# Sitemap location
+Sitemap: https://nexa-frontend.cheat.casa/sitemap.xml

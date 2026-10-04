@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { Link, useOutletContext } from "react-router-dom"; // 1. Import useOutletContext
+import { usePageSEO } from "../common/SEO";
 
 /* Illustrated background, built the same way HeroScanBackground is:
    a standalone component that takes darkMode and derives every color
@@ -16,7 +17,7 @@ function NotFoundIllustration({ darkMode }) {
         size: Math.random() * 4 + 3,
         delay: Math.random() * 3,
       })),
-    []
+    [],
   );
 
   const lines = [
@@ -39,7 +40,9 @@ function NotFoundIllustration({ darkMode }) {
     ? ["#7fb8ff", "#5fc6e8", "#4fe0dd"]
     : ["#6fa8f5", "#4fb8dd", "#3fd0d8"];
 
-  const suitGradStops = darkMode ? ["#c9dcf3", "#7fa9dd"] : ["#bcd9f7", "#8fbdec"];
+  const suitGradStops = darkMode
+    ? ["#c9dcf3", "#7fa9dd"]
+    : ["#bcd9f7", "#8fbdec"];
   const helmetFill = darkMode ? "#dbe6f5" : "#eaf3fd";
   const visorFill = darkMode ? "#c3ddef" : "#dff0fb";
   const visorDot = darkMode ? "#5f83aa" : "#6fa8d8";
@@ -128,7 +131,13 @@ function NotFoundIllustration({ darkMode }) {
         />
         <div
           className="absolute rounded-full"
-          style={{ width: "70px", height: "70px", left: "18px", top: "18px", background: planetGrad }}
+          style={{
+            width: "70px",
+            height: "70px",
+            left: "18px",
+            top: "18px",
+            background: planetGrad,
+          }}
         />
       </div>
 
@@ -148,7 +157,13 @@ function NotFoundIllustration({ darkMode }) {
         />
         <div
           className="absolute rounded-full"
-          style={{ width: "38px", height: "38px", left: "10px", top: "10px", background: planetGrad }}
+          style={{
+            width: "38px",
+            height: "38px",
+            left: "10px",
+            top: "10px",
+            background: planetGrad,
+          }}
         />
       </div>
 
@@ -156,7 +171,13 @@ function NotFoundIllustration({ darkMode }) {
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(92%,780px)]">
         <svg viewBox="0 0 800 420" width="100%" height="auto">
           <defs>
-            <linearGradient id="notfound-num-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient
+              id="notfound-num-grad"
+              x1="0%"
+              y1="0%"
+              x2="0%"
+              y2="100%"
+            >
               <stop offset="0%" stopColor={numGradStops[0]} />
               <stop offset="55%" stopColor={numGradStops[1]} />
               <stop offset="100%" stopColor={numGradStops[2]} />
@@ -192,11 +213,24 @@ function NotFoundIllustration({ darkMode }) {
           </text>
 
           <g transform="translate(660,260)" className="notfound-ring-wobble">
-            <ellipse cx="0" cy="0" rx="95" ry="34" fill="none" stroke={orbitRing} strokeWidth="4" />
+            <ellipse
+              cx="0"
+              cy="0"
+              rx="95"
+              ry="34"
+              fill="none"
+              stroke={orbitRing}
+              strokeWidth="4"
+            />
             <g className="notfound-orbit-spin">
               <circle cx="95" cy="0" r="9" fill={orbitBall} />
               <circle cx="95" cy="0" r="9" fill={orbitBall} opacity="0.4">
-                <animate attributeName="r" values="9;13;9" dur="1.6s" repeatCount="indefinite" />
+                <animate
+                  attributeName="r"
+                  values="9;13;9"
+                  dur="1.6s"
+                  repeatCount="indefinite"
+                />
               </circle>
             </g>
           </g>
@@ -206,32 +240,114 @@ function NotFoundIllustration({ darkMode }) {
         <div className="notfound-astro absolute -top-[6%] left-[36%] w-[150px]">
           <svg viewBox="0 0 160 150" width="100%" height="auto">
             <defs>
-              <linearGradient id="notfound-suit-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <linearGradient
+                id="notfound-suit-grad"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
                 <stop offset="0%" stopColor={suitGradStops[0]} />
                 <stop offset="100%" stopColor={suitGradStops[1]} />
               </linearGradient>
-              <radialGradient id="notfound-visor-shine" cx="35%" cy="28%" r="70%">
+              <radialGradient
+                id="notfound-visor-shine"
+                cx="35%"
+                cy="28%"
+                r="70%"
+              >
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
                 <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <rect x="60" y="95" width="14" height="20" rx="5" fill={suitGradStops[1]} />
-            <ellipse className="notfound-thruster" cx="67" cy="120" rx="6" ry="10" fill={thruster} />
-            <rect x="60" y="90" width="16" height="30" rx="8" fill="url(#notfound-suit-grad)" transform="rotate(10 68 90)" />
-            <rect x="78" y="90" width="16" height="30" rx="8" fill="url(#notfound-suit-grad)" transform="rotate(-6 86 90)" />
-            <ellipse cx="78" cy="80" rx="30" ry="26" fill="url(#notfound-suit-grad)" />
-            <rect x="68" y="72" width="18" height="14" rx="3" fill={helmetFill} />
+            <rect
+              x="60"
+              y="95"
+              width="14"
+              height="20"
+              rx="5"
+              fill={suitGradStops[1]}
+            />
+            <ellipse
+              className="notfound-thruster"
+              cx="67"
+              cy="120"
+              rx="6"
+              ry="10"
+              fill={thruster}
+            />
+            <rect
+              x="60"
+              y="90"
+              width="16"
+              height="30"
+              rx="8"
+              fill="url(#notfound-suit-grad)"
+              transform="rotate(10 68 90)"
+            />
+            <rect
+              x="78"
+              y="90"
+              width="16"
+              height="30"
+              rx="8"
+              fill="url(#notfound-suit-grad)"
+              transform="rotate(-6 86 90)"
+            />
+            <ellipse
+              cx="78"
+              cy="80"
+              rx="30"
+              ry="26"
+              fill="url(#notfound-suit-grad)"
+            />
+            <rect
+              x="68"
+              y="72"
+              width="18"
+              height="14"
+              rx="3"
+              fill={helmetFill}
+            />
             <circle cx="73" cy="79" r="2" fill={visorDot} />
             <circle cx="83" cy="79" r="2" fill={visorDot} />
             <g className="notfound-wave">
-              <rect x="98" y="55" width="14" height="30" rx="7" fill="url(#notfound-suit-grad)" />
+              <rect
+                x="98"
+                y="55"
+                width="14"
+                height="30"
+                rx="7"
+                fill="url(#notfound-suit-grad)"
+              />
               <circle cx="104" cy="52" r="8" fill={helmetFill} />
             </g>
-            <rect x="46" y="62" width="14" height="26" rx="7" fill="url(#notfound-suit-grad)" transform="rotate(30 53 62)" />
+            <rect
+              x="46"
+              y="62"
+              width="14"
+              height="26"
+              rx="7"
+              fill="url(#notfound-suit-grad)"
+              transform="rotate(30 53 62)"
+            />
             <circle cx="78" cy="40" r="32" fill={helmetFill} />
             <circle cx="80" cy="40" r="24" fill={visorFill} />
-            <circle cx="80" cy="40" r="24" fill="url(#notfound-visor-shine)" opacity="0.6" />
-            <rect x="70" y="94" width="16" height="10" rx="3" fill={helmetFill} />
+            <circle
+              cx="80"
+              cy="40"
+              r="24"
+              fill="url(#notfound-visor-shine)"
+              opacity="0.6"
+            />
+            <rect
+              x="70"
+              y="94"
+              width="16"
+              height="10"
+              rx="3"
+              fill={helmetFill}
+            />
           </svg>
         </div>
       </div>
@@ -239,12 +355,23 @@ function NotFoundIllustration({ darkMode }) {
   );
 }
 
-export default function NotFoundPage({ setCursorText, setIsHovered, darkMode: propDarkMode }) {
+export default function NotFoundPage({
+  setCursorText,
+  setIsHovered,
+  darkMode: propDarkMode,
+}) {
   const { t } = useTranslation();
-  
+
   // 2. Safely grab darkMode from App.jsx outlet context if it wasn't passed directly as a prop
   const outletContext = useOutletContext();
-  const darkMode = propDarkMode !== undefined ? propDarkMode : outletContext?.darkMode;
+  const darkMode =
+    propDarkMode !== undefined ? propDarkMode : outletContext?.darkMode;
+
+  usePageSEO({
+    title: "Page Not Found | 404",
+    description: "The page you are looking for cannot be found on NEXA.",
+    noIndex: true,
+  });
 
   return (
     <motion.section
@@ -254,7 +381,7 @@ export default function NotFoundPage({ setCursorText, setIsHovered, darkMode: pr
       className="mb-16 relative z-10 font-[family-name:var(--font-brand)] min-h-[70vh] flex items-center"
     >
       <div
-        className={`relative overflow-hidden text-center backdrop-blur-md rounded-3xl shadow-sm px-6 py-20 md:py-28 w-full transition-colors duration-300 ${
+        className={`relative overflow-hidden text-center backdrop-blur-md rounded-3xl px-6 py-20 md:py-28 w-full transition-colors duration-300 ${
           darkMode
             ? "bg-zinc-900/90 border border-zinc-800"
             : "bg-white/95 border border-gray-100"
@@ -262,15 +389,25 @@ export default function NotFoundPage({ setCursorText, setIsHovered, darkMode: pr
       >
         <NotFoundIllustration darkMode={darkMode} />
 
-        {/* spacer so the heading/copy/button sit below the illustrated 404 art */}
+        {/* Keep the message clear of the floating illustration above. */}
         <div className="relative" style={{ height: "360px" }} />
 
+        <p className="relative mb-3 text-sm font-bold uppercase tracking-[0.24em] text-cyan-600 dark:text-cyan-300">
+          {t("notFoundEyebrow", "NEXA · PAGE NOT FOUND")}
+        </p>
+        <h1
+          className={`relative mx-auto mb-4 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-4xl ${
+            darkMode ? "text-white" : "text-slate-900"
+          }`}
+        >
+          {t("notFoundTitle", "This page drifted out of orbit.")}
+        </h1>
         <p
-          className={`relative max-w-xl mx-auto mb-6 leading-relaxed ${
+          className={`relative max-w-xl mx-auto mb-7 leading-relaxed ${
             darkMode ? "text-slate-300" : "text-[#333333]"
           }`}
         >
-          {t("notFoundDescription", "It looks like you're lost...")}
+          {t("notFoundDescription", "The page you’re looking for isn’t here. Let’s get you back to NEXA.")}
         </p>
 
         <Link to="/">
@@ -282,7 +419,7 @@ export default function NotFoundPage({ setCursorText, setIsHovered, darkMode: pr
             onMouseLeave={() => setIsHovered && setIsHovered(false)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            className="relative bg-[var(--color-brand-primary)] text-white font-semibold px-6 py-2.5 rounded-full hover:bg-[var(--color-brand-primary-dark)] transition shadow-sm cursor-pointer text-sm whitespace-nowrap"
+            className="relative bg-[var(--color-brand-primary)] text-white font-semibold px-6 py-2.5 rounded-full hover:bg-[var(--color-brand-primary-dark)] transition cursor-pointer text-base whitespace-nowrap"
           >
             {t("goBackHomeButton", "Go back home")}
           </motion.button>

@@ -1,89 +1,127 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Send, Heart, Trash2 } from 'lucide-react';
-import { useOutletContext } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import FormattedText from "../editor/FormattedText.jsx";
+import React, { lazy, Suspense, useState } from "react";
+import { ArrowLeft, Code2, Send, Trash2 } from "lucide-react";
+import { useOutletContext, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
-const DetailView = ({ post, onBack, onUpdateComments, darkMode: propDarkMode }) => {
+import { useSelector } from "react-redux";
+import {
+  useGetCommentsByPostQuery,
+  useCreateCommentMutation,
+  useDeleteCommentMutation,
+} from "../../features/comments/commentApi";
+import { rowsOf, errorMessage } from "../../features/qa/model";
+
+const CodeEditor = lazy(() => import("./CodeEditor"));
+
+const DetailView = ({
+  post,
+  onBack,
+  onDeletePost,
+  isDeletingPost = false,
+  darkMode: propDarkMode,
+}) => {
   const { t } = useTranslation();
   const context = useOutletContext();
   const darkMode = propDarkMode ?? context?.darkMode ?? false;
 
   const [commentText, setCommentText] = useState("");
+  const [commentCode, setCommentCode] = useState("");
+  const [commentLanguage, setCommentLanguage] = useState("javascript");
+  const [showCommentCode, setShowCommentCode] = useState(false);
 
-  const commentsList = Array.isArray(post.comments) ? post.comments : [];
-
-  // Add a new comment
-  const handleSendComment = () => {
-    if (commentText.trim() === "") return;
-
-    const newComment = {
-      id: Date.now(),
-      text: commentText.trim(),
-      author: {
-        name: "Mom Lisa",
-        avatar: '../../src/assets/Website/Lisa.jpg',
-        time: "Just now"
-      },
-      likes: 0,
-      isLiked: false,
-      isOwnComment: true
-    };
-
-    const updated = [...commentsList, newComment];
-    onUpdateComments(updated);
-    setCommentText("");
-  };
-
-  // Delete a comment
-  const handleDeleteComment = (commentId) => {
-    const updated = commentsList.filter((c) => c.id !== commentId);
-    onUpdateComments(updated);
-  };
-
-  // Toggle comment like (+1 / -1 loop)
-  const handleToggleCommentLike = (commentId) => {
-    const updated = commentsList.map((c) => {
-      if (c.id === commentId) {
-        const isLiked = c.isLiked;
-        return {
-          ...c,
-          isLiked: !isLiked,
-          likes: isLiked ? c.likes - 1 : c.likes + 1
-        };
-      }
-      return c;
-    });
-    onUpdateComments(updated);
-  };
-
-  // Sort comments by highest likes first
-  const sortedComments = [...commentsList].sort((a, b) => b.likes - a.likes);
+  const { user, isAuthenticated } = useSelector((state) => state.auth);
+  const navigate = useNavigate();
+  const query = useGetCommentsByPostQuery(post.id, { skip: !isAuthenticated });
+  const [createComment, creation] = useCreateCommentMutation();
+  const [deleteComment, deletion] = useDeleteCommentMutation();
+  const [error, setError] = useState("");
+  const userId = user?.id ?? user?.userId;
+  const sortedComments = rowsOf(
+    isAuthenticated ? query.currentData : post.comments,
+  ).map((comment) => ({
+    ...comment,
+    author: {
+      name: comment.userDisplayName || "Community member",
+      time: comment.creationDate
+        ? new Date(comment.creationDate).toLocaleDateString()
+        : "",
+    },
+    isOwnComment: userId != null && String(comment.userId) === String(userId),
+  }));
+  const codeBlock =
+    showCommentCode && commentCode.trim()
+      ? `\n\n\`\`\`${commentLanguage}\n${commentCode.trim()}\n\`\`\``
+      : "";
+  const commentLength = commentText.trim().length + codeBlock.length;
+  async function handleSendComment() {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
+    const text = `${commentText.trim()}${codeBlock}`;
+    if (creation.isLoading || commentLength < 5 || commentLength > 500) return;
+    setError("");
+    try {
+      await createComment({ postId: post.id, text }).unwrap();
+      setCommentText("");
+      setCommentCode("");
+      setShowCommentCode(false);
+    } catch (error) {
+      setError(errorMessage(error));
+    }
+  }
+  async function handleDeleteComment(id) {
+    if (deletion.isLoading) return;
+    setError("");
+    try {
+      await deleteComment(id).unwrap();
+    } catch (error) {
+      setError(errorMessage(error));
+    }
+  }
 
   return (
-    <div className={`flex-1 rounded-2xl p-6 border space-y-6 transition-colors duration-300 ${
-      darkMode ? "bg-zinc-900 border-zinc-800 text-slate-100" : "bg-white border-gray-100 text-gray-900"
-    }`}>
+    <div
+      className={`min-w-0 flex-1 rounded-2xl p-6 space-y-6 transition-colors duration-300 ${
+        darkMode ? "bg-zinc-900 text-slate-100" : "bg-white text-gray-900"
+      }`}
+    >
       {/* Back Button */}
-      <button 
-        onClick={onBack} 
-        className="flex items-center text-xs text-blue-500 hover:text-blue-600 font-semibold gap-1 hover:underline transition-colors"
+      <button
+        onClick={onBack}
+        className="flex items-center text-lg text-blue-500 hover:text-blue-600 font-semibold gap-1 hover:underline transition-colors"
       >
-        <ArrowLeft className="w-3.5 h-3.5" /> {t('detail.backToFeed')}
+        <ArrowLeft className="w-3.5 h-3.5" /> {t("detail.backToFeed")}
       </button>
 
+      {post.isOwnPost && onDeletePost && (
+        <button
+          type="button"
+          onClick={() => onDeletePost(post.id)}
+          disabled={isDeletingPost}
+          className="flex items-center gap-2 text-red-500 hover:text-red-600 disabled:opacity-50"
+        >
+          <Trash2 className="h-4 w-4" />
+          {isDeletingPost ? "Deleting…" : "Delete post"}
+        </button>
+      )}
+
       {/* Post Title */}
-      <h1 className={`text-lg font-bold leading-snug ${darkMode ? "text-white" : "text-gray-900"}`}>
+      <h1
+        className={`text-lg font-bold leading-snug ${darkMode ? "text-white" : "text-gray-900"}`}
+      >
         {post.title}
       </h1>
 
       {/* Tags */}
       <div className="flex flex-wrap gap-2">
         {post.tags?.map((tag, i) => (
-          <span 
-            key={i} 
-            className={`px-2.5 py-1 text-xs rounded-full border font-medium ${
-              darkMode 
-                ? "bg-blue-950/50 text-blue-400 border-blue-900/50" 
+          <span
+            key={i}
+            className={`px-2.5 py-1 text-lg rounded-full border font-medium ${
+              darkMode
+                ? "bg-blue-950/50 text-blue-400 border-blue-900/50"
                 : "bg-blue-50 text-blue-600 border-blue-100"
             }`}
           >
@@ -94,39 +132,157 @@ const DetailView = ({ post, onBack, onUpdateComments, darkMode: propDarkMode }) 
 
       {/* Description */}
       <div>
-        <h4 className={`text-[10px] font-bold tracking-wider uppercase mb-1 ${
-          darkMode ? "text-zinc-500" : "text-gray-400"
-        }`}>
-          {t('detail.description')}
+        <h4
+          className={`text-lg font-bold tracking-wider uppercase mb-1 ${
+            darkMode ? "text-zinc-500" : "text-gray-400"
+          }`}
+        >
+          {t("detail.description")}
         </h4>
-        <p className={`text-xs leading-relaxed ${darkMode ? "text-slate-300" : "text-gray-600"}`}>
-          {post.content || t('detail.noDescription')}
-        </p>
+        <FormattedText>
+          {post.content || t("detail.noDescription")}
+        </FormattedText>
       </div>
 
+      {post.image && (
+        <img
+          src={post.image}
+          alt="Post attachment"
+          className="max-h-96 max-w-full rounded-xl object-contain"
+        />
+      )}
+      {post.codeSnippet && (
+        <section className="overflow-hidden rounded-xl border border-slate-300/30">
+          <p className="px-4 py-2 text-lg opacity-60">
+            {post.codeLanguage || "Code"}
+          </p>
+          <pre className="overflow-auto p-4 text-lg">
+            <code>{post.codeSnippet}</code>
+          </pre>
+        </section>
+      )}
+      {error && (
+        <p role="alert" className="text-lg text-red-500">
+          {error}
+        </p>
+      )}
+      {query.isLoading && <p role="status">Loading comments…</p>}
+      {query.isError && (
+        <p role="alert">
+          Could not load comments.{" "}
+          <button onClick={query.refetch}>Retry</button>
+        </p>
+      )}
+      {!isAuthenticated && (
+        <p className="text-lg">
+          <button className="text-blue-500" onClick={() => navigate("/login")}>
+            Sign in
+          </button>{" "}
+          to load all comments and join the discussion.
+        </p>
+      )}
       {/* Comment Section Input */}
-      <div className={`space-y-3 pt-4 border-t ${darkMode ? "border-zinc-800" : "border-gray-100"}`}>
-        <h3 className={`font-bold text-sm ${darkMode ? "text-slate-200" : "text-gray-800"}`}>
-          {t('detail.commentsTitle')} ({sortedComments.length})
+      <div
+        className={`space-y-3 pt-4 border-t ${darkMode ? "border-zinc-800" : "border-gray-100"}`}
+      >
+        <h3
+          className={`font-bold text-lg ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+        >
+          {t("detail.commentsTitle")} ({sortedComments.length})
         </h3>
-        <div className="relative">
-          <textarea 
-            rows="3" 
+        <div className="space-y-3">
+          <textarea
             value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
-            placeholder={t('detail.addCommentPlaceholder')}
-            className={`w-full rounded-xl p-3 text-xs border focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
-              darkMode 
-                ? "bg-zinc-800/80 border-zinc-700 text-slate-100 placeholder-zinc-500" 
-                : "bg-gray-50 border-gray-100 text-gray-900 placeholder-gray-400"
-            }`}
-          ></textarea>
-          <button 
-            onClick={handleSendComment}
-            className="absolute bottom-3 right-3 bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors"
+            onChange={(event) => setCommentText(event.target.value)}
+            maxLength={500}
+            rows={4}
+            placeholder={t("detail.addCommentPlaceholder")}
+            aria-label={t("detail.addCommentPlaceholder")}
+            disabled={creation.isLoading}
+            className={
+              "w-full min-h-28 resize-y rounded-xl border px-4 py-3 text-lg leading-relaxed outline-none transition-colors focus:ring-2 focus:ring-blue-500/30 " +
+              (darkMode
+                ? "border-zinc-700 bg-zinc-800 text-slate-100 placeholder-zinc-500 focus:border-blue-500"
+                : "border-gray-200 bg-gray-50 text-gray-900 placeholder-gray-400 focus:border-blue-500")
+            }
+          />
+          <button
+            type="button"
+            aria-pressed={showCommentCode}
+            onClick={() => setShowCommentCode((visible) => !visible)}
+            disabled={creation.isLoading}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-lg hover:bg-gray-100"
           >
-            <Send className="w-3 h-3" /> {t('detail.commentBtn')}
+            <Code2 className="h-4 w-4" /> {t("detail.codeSnippet")}
           </button>
+          {showCommentCode && (
+            <div className="space-y-2">
+              <label className="block text-lg">
+                {t("detail.codeLanguage")}
+                <select
+                  value={commentLanguage}
+                  onChange={(event) => setCommentLanguage(event.target.value)}
+                  disabled={creation.isLoading}
+                  className="ml-2 rounded border px-2 py-1"
+                >
+                  {[
+                    "javascript",
+                    "typescript",
+                    "python",
+                    "java",
+                    "html",
+                    "css",
+                    "sql",
+                    "plaintext",
+                  ].map((language) => (
+                    <option key={language} value={language}>
+                      {language}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div
+                className={`overflow-hidden rounded-xl border ${darkMode ? "border-zinc-700" : "border-gray-200"}`}
+              >
+                <Suspense
+                  fallback={
+                    <p className="p-4 text-lg">
+                      {t("detail.loadingCodeEditor")}
+                    </p>
+                  }
+                >
+                  <CodeEditor
+                    value={commentCode}
+                    onChange={setCommentCode}
+                    language={commentLanguage}
+                    darkMode={darkMode}
+                    ariaLabel={t("detail.codePlaceholder")}
+                    readOnly={creation.isLoading}
+                  />
+                </Suspense>
+              </div>
+              <p className="text-sm opacity-60">
+                {commentCode.length.toLocaleString()} /{" "}
+                {Math.max(0, 500 - commentText.trim().length)}{" "}
+                {t("detail.characters")}
+              </p>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm opacity-60">
+              {commentLength}/500 characters · Comments must be 5–500
+              characters.
+            </p>
+            <button
+              onClick={handleSendComment}
+              disabled={
+                creation.isLoading || commentLength < 5 || commentLength > 500
+              }
+              className="disabled:opacity-50 disabled:cursor-not-allowed bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-lg font-medium flex items-center gap-2 transition-colors"
+            >
+              <Send className="w-4 h-4" /> {t("detail.commentBtn")}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -134,26 +290,35 @@ const DetailView = ({ post, onBack, onUpdateComments, darkMode: propDarkMode }) 
       {sortedComments.length > 0 && (
         <div className="space-y-4 pt-2">
           {sortedComments.map((comment) => (
-            <div 
-              key={comment.id} 
+            <div
+              key={comment.id}
               className={`p-4 border rounded-xl space-y-3 transition-colors ${
-                darkMode ? "bg-zinc-800/40 border-zinc-800" : "bg-gray-50/50 border-gray-200"
+                darkMode
+                  ? "bg-zinc-800/40 border-zinc-800"
+                  : "bg-gray-50/50 border-gray-200"
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <img src={comment.author.avatar} alt={comment.author.name} className="w-6 h-6 rounded-full object-cover" />
-                  <span className={`text-xs font-bold ${darkMode ? "text-slate-200" : "text-gray-800"}`}>
+                  <span className="grid h-6 w-6 place-items-center rounded-full bg-blue-100 text-blue-700">
+                    {comment.author.name.slice(0, 1)}
+                  </span>
+                  <span
+                    className={`text-lg font-bold ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+                  >
                     {comment.author.name}
                   </span>
-                  <span className={`text-[10px] ${darkMode ? "text-zinc-500" : "text-gray-400"}`}>
+                  <span
+                    className={`text-lg ${darkMode ? "text-zinc-500" : "text-gray-400"}`}
+                  >
                     {comment.author.time}
                   </span>
                 </div>
 
                 {/* Delete Comment Option */}
                 {comment.isOwnComment && (
-                  <button 
+                  <button
+                    disabled={deletion.isLoading}
                     onClick={() => handleDeleteComment(comment.id)}
                     className="text-rose-500 hover:text-rose-600 transition-colors p-1"
                     title="Delete Comment"
@@ -163,21 +328,10 @@ const DetailView = ({ post, onBack, onUpdateComments, darkMode: propDarkMode }) 
                 )}
               </div>
 
-              <p className={`text-xs leading-relaxed ${darkMode ? "text-slate-300" : "text-gray-600"}`}>
-                {comment.text}
-              </p>
-
-              {/* Comment Like Button */}
-              <div className="flex items-center space-x-2 pt-1">
-                <button 
-                  onClick={() => handleToggleCommentLike(comment.id)}
-                  className={`flex items-center gap-1 text-[11px] transition-colors ${
-                    comment.isLiked ? "text-rose-500 font-bold" : darkMode ? "text-zinc-400 hover:text-rose-400" : "text-gray-500 hover:text-rose-500"
-                  }`}
-                >
-                  <Heart className={`w-3.5 h-3.5 ${comment.isLiked ? "fill-rose-500 text-rose-500" : ""}`} />
-                  {comment.likes}
-                </button>
+              <div
+                className={`break-words text-lg leading-relaxed ${darkMode ? "text-slate-300" : "text-gray-600"}`}
+              >
+                <FormattedText>{comment.text}</FormattedText>
               </div>
             </div>
           ))}

@@ -1,144 +1,297 @@
-import React, { useState } from 'react';
-import { Upload, X } from 'lucide-react';
-import { useOutletContext } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
+import TextEditor from "../editor/TextEditor";
+import { QUESTION_POST_TYPE_ID } from "../../config/postTypes.js";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { z } from "zod";
+
+import HashtagPicker from "../../features/tags/HashtagPicker";
+import { errorMessage } from "../../features/qa/model";
+const CodeEditor = lazy(() => import("./CodeEditor"));
+const createPostSchema = z.object({
+  title: z.string().trim().min(10, "Title must be at least 10 characters.").max(300, "Title must be 300 characters or fewer."),
+  content: z.string().trim().min(20, "Content must be at least 20 characters."),
+  codeSnippet: z.string().max(20000, "Code must be 20,000 characters or fewer."),
+});
 
 const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
   const { t } = useTranslation();
   const context = useOutletContext();
   const darkMode = propDarkMode ?? context?.darkMode ?? false;
 
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [tags, setTags] = useState(['react', 'javascript']);
-  const [tagInput, setTagInput] = useState('');
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [tags, setTags] = useState([]);
+  const [tagBusy, setTagBusy] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
   const [coverImage, setCoverImage] = useState(null);
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      addTag();
-    }
-  };
-
-  const addTag = () => {
-    const formattedTag = tagInput.trim().replace(/^#/, '').toLowerCase();
-    if (formattedTag && !tags.includes(formattedTag)) {
-      setTags([...tags, formattedTag]);
-      setTagInput('');
-    }
-  };
-
-  const removeTag = (tagToRemove) => {
-    setTags(tags.filter((t) => t !== tagToRemove));
-  };
+  const [codeSnippet, setCodeSnippet] = useState("");
+  const [codeLanguage, setCodeLanguage] = useState("javascript");
+  const [showCode, setShowCode] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [validationErrors, setValidationErrors] = useState({});
+  const previewUrl = useRef(null);
+  useEffect(
+    () => () => {
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    },
+    [],
+  );
 
   const handleImageUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
-      setCoverImage(URL.createObjectURL(file));
+      if (
+        !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(
+          file.type,
+        ) ||
+        file.size > 5 * 1024 * 1024
+      ) {
+        setError("Choose a JPG, PNG, WebP, or GIF under 5 MB.");
+        return;
+      }
+      if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = URL.createObjectURL(file);
+      setCoverImage(previewUrl.current);
+      setImageFile(file);
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!title.trim()) return;
-
-    const newPost = {
-      id: Date.now(),
+    if (submitting || tagBusy) return;
+    const validation = createPostSchema.safeParse({
       title,
       content,
-      isOwnPost: true,
-      tags: tags.length > 0 ? tags : ['general'],
-      author: {
-        name: 'Mom Lisa',
-        avatar: '../../src/assets/Website/Lisa.jpg',
-        time: 'Just now'
-      },
-      views: '0',
-      likes: '0',
-      comments: 0,
-      image: coverImage || 'https://picsum.photos/300/200?random=' + Math.floor(Math.random() * 100)
-    };
-
-    onAddPost(newPost);
+      codeSnippet: showCode ? codeSnippet : "",
+    });
+    if (!validation.success) {
+      setValidationErrors(
+        Object.fromEntries(
+          validation.error.issues.map((issue) => [issue.path[0], issue.message]),
+        ),
+      );
+      setError("");
+      return;
+    }
+    setValidationErrors({});
+    setSubmitting(true);
+    setError("");
+    try {
+      await onAddPost({
+        title: title.trim(),
+        body: content.trim(),
+        postTypeId: QUESTION_POST_TYPE_ID,
+        tagIds: tags.map((tag) => tag.id),
+        codeSnippet: showCode ? codeSnippet : null,
+        codeLanguage: showCode && codeSnippet ? codeLanguage : null,
+        imageUrls: [],
+        imageFile,
+      });
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className={`flex-1 min-h-screen transition-colors duration-300 p-4 sm:p-6 space-y-6 ${
-      darkMode ? "bg-zinc-950 text-slate-100" : "bg-gray-50 text-gray-900"
-    }`}>
-      <h1 className={`text-2xl font-bold ${darkMode ? "text-white" : "text-gray-900"}`}>
-        {t('create.title')}
+    <div
+      className={`min-w-0 flex-1 min-h-screen transition-colors duration-300 p-4 sm:p-6 space-y-6 ${
+        darkMode ? "bg-zinc-950 text-slate-100" : "bg-gray-50 text-gray-900"
+      }`}
+    >
+      <h1
+        className={`text-5xl font-bold ${darkMode ? "text-white" : "text-gray-900"}`}
+      >
+        {t("create.title")}
       </h1>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
+      <form
+        aria-busy={submitting}
+        noValidate
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 xl:grid-cols-3 gap-6"
+      >
+        <div className="xl:col-span-2 space-y-6">
           {/* Details Section */}
-          <div className={`rounded-2xl p-6 border space-y-4 transition-colors ${
-            darkMode ? "bg-zinc-900 border-zinc-800 text-slate-100" : "bg-white border-gray-100 text-gray-800"
-          }`}>
-            <h3 className={`font-bold text-sm ${darkMode ? "text-slate-200" : "text-gray-800"}`}>
-              {t('create.blogDetails')}
+          <div
+            className={`rounded-2xl p-6 space-y-4 transition-colors ${
+              darkMode ? "bg-zinc-900 text-slate-100" : "bg-white text-gray-800"
+            }`}
+          >
+            <h3
+              className={`font-bold text-lg ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+            >
+              {t("create.blogDetails")}
             </h3>
 
             <div>
-              <label className={`block text-xs font-semibold mb-1 ${darkMode ? "text-slate-300" : "text-gray-700"}`}>
-                {t('create.blogTitleLabel')} <span className="text-red-500">*</span>
+              <label
+                className={`block text-lg font-semibold mb-1 ${darkMode ? "text-slate-300" : "text-gray-700"}`}
+              >
+                {t("create.blogTitleLabel")}{" "}
+                <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
+                maxLength={300}
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t('create.blogTitleLabel')}
-                className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
-                  darkMode 
-                    ? "bg-zinc-800/80 border-zinc-700 text-slate-100 placeholder-zinc-500" 
+                aria-invalid={Boolean(validationErrors.title)}
+                aria-describedby={validationErrors.title ? "post-title-error" : undefined}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setValidationErrors((current) => ({ ...current, title: undefined }));
+                }}
+                placeholder={t("create.blogTitleLabel")}
+                className={`w-full rounded-xl px-3 py-2 text-lg border focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
+                  darkMode
+                    ? "bg-zinc-800/80 border-zinc-700 text-slate-100 placeholder-zinc-500"
                     : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"
                 }`}
-                required
               />
+              {validationErrors.title && (
+                <p id="post-title-error" role="alert" className="mt-1 text-sm text-red-500">
+                  {validationErrors.title}
+                </p>
+              )}
             </div>
 
             <div>
-              <label className={`block text-xs font-semibold mb-1 ${darkMode ? "text-slate-300" : "text-gray-700"}`}>
-                {t('create.contentLabel')}
+              <label
+                htmlFor="community-description"
+                className={`block text-lg font-semibold mb-1 ${darkMode ? "text-slate-300" : "text-gray-700"}`}
+              >
+                {t("create.contentLabel")}
               </label>
-              <div className={`border rounded-xl overflow-hidden ${darkMode ? "border-zinc-700" : "border-gray-200"}`}>
-                <textarea
-                  rows="6"
+              <div
+                className={`border rounded-xl overflow-hidden ${darkMode ? "border-zinc-700" : "border-gray-200"}`}
+              >
+                <TextEditor
+                  id="community-description"
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder={t('create.placeholderContent')}
-                  className={`w-full p-3 text-xs focus:outline-none transition-colors ${
-                    darkMode ? "bg-zinc-900 text-slate-100 placeholder-zinc-500" : "bg-white text-gray-900 placeholder-gray-400"
-                  }`}
-                ></textarea>
+                  required={false}
+                  ariaInvalid={Boolean(validationErrors.content)}
+                  ariaDescribedBy={validationErrors.content ? "post-content-error" : undefined}
+                  onChange={(value) => {
+                    setContent(value);
+                    setValidationErrors((current) => ({ ...current, content: undefined }));
+                  }}
+                  disabled={submitting}
+                  placeholder={t("create.placeholderContent")}
+                />
               </div>
+              {validationErrors.content && (
+                <p id="post-content-error" role="alert" className="mt-1 text-sm text-red-500">
+                  {validationErrors.content}
+                </p>
+              )}
             </div>
           </div>
 
+          <section className="rounded-2xl border border-slate-300/30 p-5 space-y-3">
+            <label className="flex items-center gap-2 text-lg font-semibold">
+              <input
+                type="checkbox"
+                checked={showCode}
+                onChange={(event) => setShowCode(event.target.checked)}
+              />
+              Add a code snippet
+            </label>
+            {showCode && (
+              <>
+                <label className="flex items-center gap-3 text-lg">
+                  Language
+                  <select
+                    className="rounded-lg border p-2 bg-transparent"
+                    value={codeLanguage}
+                    onChange={(event) => setCodeLanguage(event.target.value)}
+                  >
+                    {[
+                      "javascript",
+                      "typescript",
+                      "python",
+                      "java",
+                      "html",
+                      "css",
+                      "sql",
+                      "plaintext",
+                    ].map((language) => (
+                      <option key={language}>{language}</option>
+                    ))}
+                  </select>
+                </label>
+                <Suspense fallback={<p>Loading code editor…</p>}>
+                  <CodeEditor
+                  value={codeSnippet}
+                  onChange={(value) => {
+                    setCodeSnippet(value);
+                    setValidationErrors((current) => ({ ...current, codeSnippet: undefined }));
+                  }}
+                    language={codeLanguage}
+                    darkMode={darkMode}
+                  />
+                </Suspense>
+                {validationErrors.codeSnippet && (
+                  <p role="alert" className="text-sm text-red-500">
+                    {validationErrors.codeSnippet}
+                  </p>
+                )}
+                <p className="text-lg opacity-60">
+                  {codeSnippet.length.toLocaleString()} / 20,000 characters
+                </p>
+              </>
+            )}
+          </section>
+          {error && (
+            <p role="alert" className="text-lg text-red-500">
+              {error}
+            </p>
+          )}
           {/* Cover Image */}
-          <div className={`rounded-2xl p-6 border space-y-4 transition-colors ${
-            darkMode ? "bg-zinc-900 border-zinc-800" : "bg-white border-gray-100"
-          }`}>
-            <h3 className={`font-bold text-sm ${darkMode ? "text-slate-200" : "text-gray-800"}`}>
-              {t('create.coverImage')}
+          <div
+            className={`rounded-2xl p-6 space-y-4 transition-colors ${
+              darkMode ? "bg-zinc-900" : "bg-white"
+            }`}
+          >
+            <h3
+              className={`font-bold text-lg ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+            >
+              {t("create.coverImage")}
             </h3>
-            <label className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition-colors ${
-              darkMode ? "border-zinc-700 hover:bg-zinc-800/50" : "border-gray-200 hover:bg-gray-50"
-            }`}>
+            <label
+              className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition-colors ${
+                darkMode
+                  ? "border-zinc-700 hover:bg-zinc-800/50"
+                  : "border-gray-200 hover:bg-gray-50"
+              }`}
+            >
               {coverImage ? (
-                <img src={coverImage} alt="Cover Preview" className="max-h-40 rounded-xl object-cover" />
+                <img
+                  src={coverImage}
+                  alt="Cover Preview"
+                  className="max-h-40 rounded-xl object-cover"
+                />
               ) : (
                 <>
-                  <Upload className={`w-8 h-8 mb-2 ${darkMode ? "text-zinc-500" : "text-gray-400"}`} />
-                  <span className={`text-xs font-semibold ${darkMode ? "text-slate-300" : "text-gray-700"}`}>
-                    {t('create.uploadFile')}
+                  <Upload
+                    className={`w-8 h-8 mb-2 ${darkMode ? "text-zinc-500" : "text-gray-400"}`}
+                  />
+                  <span
+                    className={`text-lg font-semibold ${darkMode ? "text-slate-300" : "text-gray-700"}`}
+                  >
+                    {t("create.uploadFile")}
                   </span>
                 </>
               )}
-              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+              />
             </label>
           </div>
 
@@ -146,77 +299,45 @@ const CreatePostView = ({ onAddPost, onCancel, darkMode: propDarkMode }) => {
           <div className="flex items-center space-x-3">
             <button
               type="submit"
-              className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-xl text-xs transition-colors"
+              disabled={submitting || tagBusy}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-6 py-2 rounded-xl text-lg transition-colors"
             >
-              {t('create.addBlog')}
+              {submitting ? "Publishing…" : t("create.addBlog")}
             </button>
             <button
               type="button"
               onClick={onCancel}
-              className={`font-medium px-6 py-2 rounded-xl text-xs transition-colors border ${
-                darkMode 
-                  ? "bg-red-950/40 text-red-400 hover:bg-red-900/50 border-red-900/30" 
+              disabled={submitting || tagBusy}
+              className={`font-medium px-6 py-2 rounded-xl text-lg transition-colors border ${
+                darkMode
+                  ? "bg-red-950/40 text-red-400 hover:bg-red-900/50 border-red-900/30"
                   : "bg-red-50 text-red-500 hover:bg-red-100 border-transparent"
               }`}
             >
-              {t('create.cancel')}
+              {t("create.cancel")}
             </button>
           </div>
         </div>
 
         {/* Dynamic Tag Input Sidebar */}
         <div className="space-y-6">
-          <div className={`rounded-2xl p-6 border space-y-4 transition-colors ${
-            darkMode ? "bg-zinc-900 border-zinc-800" : "bg-white border-gray-100"
-          }`}>
-            <h3 className={`font-bold text-sm ${darkMode ? "text-slate-200" : "text-gray-800"}`}>
-              {t('create.tags')}
+          <div
+            className={`rounded-2xl p-6 space-y-4 transition-colors ${
+              darkMode ? "bg-zinc-900" : "bg-white"
+            }`}
+          >
+            <h3
+              className={`font-bold text-lg ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+            >
+              {t("create.tags")}
             </h3>
-            
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={t('create.tagsPlaceholder')}
-                className={`flex-1 rounded-xl px-3 py-2 text-xs border focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${
-                  darkMode 
-                    ? "bg-zinc-800/80 border-zinc-700 text-slate-100 placeholder-zinc-500" 
-                    : "bg-white border-gray-200 text-gray-900 placeholder-gray-400"
-                }`}
-              />
-              <button
-                type="button"
-                onClick={addTag}
-                className="bg-blue-600 text-white text-xs px-3 py-2 rounded-xl hover:bg-blue-700 transition-colors font-medium shrink-0"
-              >
-                {t('create.tags')}
-              </button>
-            </div>
 
-            {/* Render Tag Chips */}
-            <div className="flex flex-wrap gap-2 pt-2">
-              {tags.map((tagItem, idx) => (
-                <span
-                  key={idx}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-full border ${
-                    darkMode 
-                      ? "bg-blue-950/50 text-blue-400 border-blue-900/50" 
-                      : "bg-blue-50 text-blue-600 border-blue-100"
-                  }`}
-                >
-                  #{tagItem}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(tagItem)}
-                    className={`transition-colors ${darkMode ? "hover:text-blue-200" : "hover:text-blue-800"}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
+            <HashtagPicker
+              value={tags}
+              onChange={setTags}
+              disabled={submitting}
+              onBusyChange={setTagBusy}
+            />
           </div>
         </div>
       </form>

@@ -1,5 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "../../context/ThemeContext.jsx";
 import { MapPin, Phone, Mail } from "lucide-react";
 import {
   FaFacebookF,
@@ -9,43 +11,28 @@ import {
 } from "react-icons/fa";
 
 import istadLogo from "../../assets/Website/istad-logo.png";
-import { useTheme } from "../theme-provider.jsx";
+import BrandLogo from "@/Components/common/BrandLogo";
 
-const quickLinks = [
-  { label: "Home", to: "/" },
-  { label: "Community Q&A", to: "/community/qa" },
-  { label: "Lost & Found", to: "/community/lost-found" },
-  { label: "About", to: "/about" },
-];
-const Legal = [
-  { label: "Privacy Policy", to: "/privacy-policy" },
-  { label: "Terms & Conditions", to: "/terms" },
-];
 export default function FooterComponent() {
-  const { resolvedTheme } = useTheme();
-  const darkMode = resolvedTheme === "dark";
+  const { t } = useTranslation();
+  const { darkMode } = useTheme();
 
-  const socialLinks = [
-    {
-      label: "Facebook",
-      icon: FaFacebookF,
-    },
-    {
-      label: "Twitter",
-      icon: FaTwitter,
-    },
-    {
-      label: "Instagram",
-      icon: FaInstagram,
-    },
-    {
-      label: "LinkedIn",
-      icon: FaLinkedinIn,
-    },
+  const quickLinks = [
+    { label: t("footer.quickLinks.home"), to: "/" },
+    { label: t("footer.quickLinks.qa"), to: "/community/qa" },
+    { label: t("footer.quickLinks.lostFound"), to: "/community/lost-found" },
+    { label: t("footer.quickLinks.about"), to: "/about" },
+  ];
+
+  const Legal = [
+    { label: t("footer.legal.privacy"), to: "/privacy-policy" },
+    { label: t("footer.legal.terms"), to: "/terms" },
   ];
 
   return (
-    <footer className="site-footer relative overflow-hidden bg-brand-primary-dark text-gray-300 ">
+    <footer
+      className="site-footer relative overflow-hidden border-t border-slate-200 bg-white text-slate-700 transition-colors duration-300 dark:border-slate-800 dark:bg-zinc-950 dark:text-gray-300"
+    >
       {/* subtle vertical stripe background, matches reference */}
       <div
         className="pointer-events-none absolute inset-0 opacity-10"
@@ -57,37 +44,34 @@ export default function FooterComponent() {
       />
 
       <div className="relative mx-auto max-w-7xl px-6 pb-8 pt-14">
-        <div className="grid grid-cols-1 items-start gap-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid grid-cols-1 items-start gap-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(4,minmax(0,1fr))_max-content]">
           {/* Brand */}
           <div className="lg:col-span-1">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="flex items-center justify-center w-9 h-9 rounded-full bg-brand-secondary text-white font-bold text-sm shrink-0">
-                A
-              </span>
-
-              <span className="text-lg font-semibold text-white">
-                Ask &amp; Found
-              </span>
+            <div className="flex items-center gap-2 mb-1">
+              <Link to="/" className="flex items-center group py-0.9 shrink-0">
+                <BrandLogo
+                  alt="NEXA"
+                  className="h-18 w-50 object-contain group-hover:scale-105 transition-transform duration-300"
+                />
+              </Link>
             </div>
-
-            <p className="max-w-[220px] text-sm leading-relaxed text-gray-400">
-              We are a leading company dedicated to products and services to
-              cater to their needs.
+            <p className="text-base leading-relaxed text-slate-600 dark:text-gray-400 max-w-[220px]">
+              {t("footer.brandDesc")}
             </p>
           </div>
 
-          {/* Quick Links */}
-          <div>
-            <h3 className="mb-4 text-sm font-semibold tracking-wide text-white">
-              QUICK LINK
+          {/* Quick Link */}
+          <div className="no-transition">
+            <h3 className="text-slate-900 dark:text-white font-semibold text-lg tracking-wide mb-4">
+              {t("footer.quickLinksTitle")}
             </h3>
 
             <ul className="space-y-3">
-              {quickLinks.map((link, idx) => (
-                <li key={idx}>
+              {quickLinks.map((link) => (
+                <li key={link.label}>
                   <Link
                     to={link.to}
-                    className="text-sm text-gray-400 hover:text-brand-secondary transition-colors duration-200 no-underline"
+                    className="text-base text-slate-600 dark:text-gray-400 hover:text-brand-secondary transition-all duration-200 no-underline hover:translate-x-1 inline-block"
                   >
                     {link.label}
                   </Link>
@@ -96,10 +80,10 @@ export default function FooterComponent() {
             </ul>
           </div>
 
-          {/* Legal / Support Links */}
-          <div>
-            <h3 className="text-white font-semibold text-sm tracking-wide mb-4">
-              LEGAL & POLICIES
+          {/* Legal & Policies */}
+          <div className="no-transition">
+            <h3 className="text-slate-900 dark:text-white font-semibold text-lg tracking-wide mb-4">
+              {t("footer.legalTitle")}
             </h3>
 
             <ul className="space-y-3">
@@ -107,7 +91,7 @@ export default function FooterComponent() {
                 <li key={item.label}>
                   <Link
                     to={item.to}
-                    className="text-sm text-gray-400 hover:text-brand-secondary transition-colors duration-200 no-underline"
+                    className="text-base text-slate-600 dark:text-gray-400 hover:text-brand-secondary transition-all duration-200 no-underline hover:translate-x-1 inline-block"
                   >
                     {item.label}
                   </Link>
@@ -117,26 +101,29 @@ export default function FooterComponent() {
           </div>
 
           {/* Address & Contact */}
-          <div>
-            <h3 className="mb-4 text-sm font-semibold tracking-wide text-white">
-              ADDRESS &amp; CONTACT
+          <div className="no-transition">
+            <h3 className="text-slate-900 dark:text-white font-semibold text-lg tracking-wide mb-4">
+              {t("footer.contactTitle")}
             </h3>
 
             <ul className="space-y-3">
-              <li className="flex items-start gap-2.5 text-sm text-gray-400">
-                <MapPin size={16} className="mt-0.5 shrink-0 text-brand-secondary" />
+              <li className="flex items-start gap-2.5 text-base text-slate-600 dark:text-gray-400">
+                <MapPin
+                  size={16}
+                  className="mt-0.5 shrink-0 text-brand-secondary"
+                />
                 <span>
                   #40, St 273, Sangkat Boeung Kak II, Khan Toul Kork, Phnom
                   Penh, Cambodia
                 </span>
               </li>
 
-              <li className="flex items-center gap-2.5 text-sm text-gray-400">
+              <li className="flex items-center gap-2.5 text-base text-slate-600 dark:text-gray-400">
                 <Phone size={16} className="shrink-0 text-brand-secondary" />
                 <span>(+855) 95-990-910</span>
               </li>
 
-              <li className="flex items-center gap-2.5 text-sm text-gray-400">
+              <li className="flex items-center gap-2.5 text-base text-slate-600 dark:text-gray-400">
                 <Mail size={16} className="shrink-0 text-brand-secondary" />
                 <span>info.istad@gmail.com</span>
               </li>
@@ -144,35 +131,59 @@ export default function FooterComponent() {
           </div>
 
           {/* Sponsor */}
-          <div className="self-start">
-            <h3 className="mb-4 text-sm font-semibold tracking-wide text-white">
-            ORGANIZED AND SPONSORED BY 
+          <div className="self-start xl:pl-3">
+            <h3 className="whitespace-nowrap text-slate-900 dark:text-white font-semibold text-lg tracking-wide mb-4">
+              {t("footer.organizedTitle")}
             </h3>
 
-            <img
-              src={istadLogo}
-              alt="ISTAD logo"
-              className="block h-auto w-auto max-w-full object-contain"
-            />
+            {/* Keep the ISTAD wordmark blue and its dot red in both themes. */}
+            <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+              <defs>
+                <filter id="istad-footer-lettering" x="0" y="0" width="100%" height="100%" primitiveUnits="objectBoundingBox" colorInterpolationFilters="sRGB">
+                  <feFlood x="0.38" y="0.35" width="0.62" height="0.65" floodColor="#293b91" result="letterColor" />
+                  <feComposite in="letterColor" in2="SourceAlpha" operator="in" result="letters" />
+                  <feFlood x="0.39" y="0.22" width="0.06" height="0.13" floodColor="#ed1b2f" result="dotColor" />
+                  <feComposite in="dotColor" in2="SourceAlpha" operator="in" result="dot" />
+                  <feMerge>
+                    <feMergeNode in="SourceGraphic" />
+                    <feMergeNode in="letters" />
+                    <feMergeNode in="dot" />
+                  </feMerge>
+                </filter>
+              </defs>
+            </svg>
+            <div className={`w-[234px] max-w-full rounded-lg ${darkMode ? "bg-transparent" : "bg-white p-3"}`}>
+              <img
+                src={istadLogo}
+                alt="ISTAD — Institute of Science and Technology Advanced Development"
+                width={12471}
+                height={4500}
+                loading="lazy"
+                className="block h-auto w-full object-contain"
+                style={darkMode ? undefined : { filter: "url(#istad-footer-lettering)" }}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Bottom */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row">
-          <p className="order-2 text-xs text-gray-500 sm:order-1">
-            © 2026 AskKH. All rights reserved.
+        {/* Bottom bar */}
+        <div className="mt-12 pt-6 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p className="text-base text-slate-600 dark:text-gray-400 order-2 sm:order-1">
+            {t("footer.copyright")}
           </p>
           <div className="flex items-center gap-3 order-1 sm:order-2">
-            {[FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn].map((Icon, i) => (
-              <a
-                key={i}
-                href="#"
-                aria-label="Social link"
-                className="flex items-center justify-center w-8 h-8 rounded-full bg-white/10 text-gray-300 hover:bg-brand-secondary hover:text-white transition-colors duration-200"
-              >
-                <Icon size={13} />
-              </a>
-            ))}
+            {[FaFacebookF, FaTwitter, FaInstagram, FaLinkedinIn].map(
+              (Icon, i) => (
+                <a
+                  key={i}
+                  href="#"
+                  aria-label="Social link"
+                  className="flex items-center justify-center w-8 h-8 rounded-full bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-gray-300 hover:bg-brand-secondary hover:text-white transition-all duration-300 hover:scale-110"
+                >
+                  <Icon size={13} />
+                </a>
+              ),
+            )}
           </div>
         </div>
       </div>

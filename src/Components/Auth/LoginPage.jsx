@@ -1,11 +1,11 @@
+import SocialAuthButtons from "../oauth/SocialAuthButtons.jsx";
+import { toast } from "react-toastify";
 import {
   useMemo,
   useState,
 } from "react";
 
-import {
-  useDispatch,
-} from "react-redux";
+
 
 import {
   Link,
@@ -20,13 +20,7 @@ import {
   Mail,
 } from "lucide-react";
 
-import {
-  browserLocalPersistence,
-  browserSessionPersistence,
-  sendPasswordResetEmail,
-  setPersistence,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
+
 
 import {
   useForm,
@@ -40,27 +34,20 @@ import {
   z,
 } from "zod";
 
-import {
-  auth,
-} from "../Firebase/firebase.js";
+
 
 import {
   useLanguage,
 } from "../Language/LanguageContext.jsx";
 
-import {
-  loginSuccess,
-} from "../../features/auth/authSlice.js";
+import { useLoginMutation, useForgotPasswordMutation } from "../../features/auth/authApi";
+import { authCredentials } from "../../features/auth/authSession";
+import { authError } from "../../features/auth/authError";
 
-import GoogleComponent from "../oauth/GoogleComponent.jsx";
-import GithubComponent from "../oauth/GithubComponent.jsx";
 
-import {
-  AnimatedToastStack,
-  useAnimatedToastStack,
-} from "@/Components/motion/animated-toast-stack";
 
 import loginIllustration from "../../assets/Website/login-illustration.png";
+import LoadingSpinner from "../common/LoadingSpinner.jsx";
 
 const translations = {
   km: {
@@ -155,13 +142,13 @@ const translations = {
       "ការចូលតាម GitHub បរាជ័យ។",
 
     githubDisabled:
-      "GitHub Authentication មិនទាន់បានបើកក្នុង Firebase។",
+      "ការផ្ទៀងផ្ទាត់តាម GitHub មិនទាន់បានបើកក្នុង Firebase។",
 
     accountExists:
       "អ៊ីមែលនេះមានគណនីរួចហើយជាមួយវិធីចូលផ្សេង។",
 
     popupBlocked:
-      "Browser បានបិទ authentication popup។",
+      "កម្មវិធីរុករកបានរារាំងផ្ទាំងផ្ទៀងផ្ទាត់។",
 
     resetSent:
       "បានផ្ញើអ៊ីមែលកំណត់ពាក្យសម្ងាត់ឡើងវិញ។",
@@ -475,9 +462,18 @@ const createLoginSchema = (
       .optional(),
   });
 
+import { usePageSEO } from "../common/SEO";
+
 export default function LoginPage() {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const [login] = useLoginMutation();
+  const [forgotPassword] = useForgotPasswordMutation();
+
+  usePageSEO({
+    title: "Sign In | NEXA",
+    description: "Sign in to your NEXA account to access developer Q&A discussions and campus asset recovery.",
+    noIndex: true,
+  });
 
   const {
     language,
@@ -512,7 +508,7 @@ export default function LoginPage() {
         loginSchema,
       ),
 
-    mode: "onBlur",
+    mode: "onSubmit",
 
     reValidateMode:
       "onChange",
@@ -520,19 +516,11 @@ export default function LoginPage() {
     defaultValues: {
       email: "",
       password: "",
-      rememberMe: false,
+      rememberMe: true,
     },
   });
 
-  const {
-    toasts,
-    showToast,
-    dismissToast,
-  } =
-    useAnimatedToastStack({
-      defaultDuration: 4200,
-      limit: 4,
-    });
+
 
   const [
     showPassword,
@@ -544,168 +532,22 @@ export default function LoginPage() {
     setResetLoading,
   ] = useState(false);
 
+
+
   const notifyError = (
     description,
   ) => {
-    showToast({
-      status: "error",
-      title:
-        t.errorTitle,
-      description,
-    });
+    toast.error(description, { toastId: "login-error" });
   };
 
-  const showLoginSuccess = async (
-    user,
-  ) => {
-    const accessToken = await user.getIdToken();
-
-    dispatch(
-      loginSuccess({
-        accessToken,
-        user: {
-          id: user.uid,
-          name: user.displayName || user.email?.split("@")[0] || "Scholar",
-          displayName: user.displayName || user.email?.split("@")[0] || "Scholar",
-          email: user.email,
-          avatar: user.photoURL || null,
-          role: "student",
-        },
-      }),
-    );
-
-    showToast({
-      status:
-        "success",
-
-      title:
-        t.successTitle,
-
-      description:
-        `${t.welcome}${
-          user?.displayName
-            ? `, ${user.displayName}`
-            : ""
-        }!`,
-    });
-
-    navigate("/dashboard", { replace: true });
-  };
-
-  const getFirebaseErrorMessage =
-    (error) => {
-      switch (
-        error.code
-      ) {
-        case "auth/invalid-email":
-          return t.invalidEmail;
-
-        case "auth/user-disabled":
-          return t.disabled;
-
-        case "auth/invalid-credential":
-        case "auth/user-not-found":
-        case "auth/wrong-password":
-          return t.wrongCredentials;
-
-        case "auth/network-request-failed":
-          return t.network;
-
-        case "auth/too-many-requests":
-          return t.tooMany;
-
-        default:
-          return t.loginFailed;
-      }
-    };
-
-  const onSubmit =
-    async (data) => {
-      try {
-        await setPersistence(
-          auth,
-
-          data.rememberMe
-            ? browserLocalPersistence
-            : browserSessionPersistence,
-        );
-
-        const result =
-          await signInWithEmailAndPassword(
-            auth,
-            data.email
-              .trim()
-              .toLowerCase(),
-            data.password,
-          );
-
-        await showLoginSuccess(
-          result.user,
-        );
-      } catch (error) {
-        console.error(
-          "Login error:",
-          error,
-        );
-
-        notifyError(
-          getFirebaseErrorMessage(
-            error,
-          ),
-        );
-      }
-    };
-
-  const handleOAuthError = (
-    error,
-    provider,
-  ) => {
-    console.error(
-      `${provider} authentication error:`,
-      error,
-    );
-
-    if (
-      error.code ===
-      "auth/popup-blocked"
-    ) {
-      notifyError(
-        t.popupBlocked,
-      );
-
-      return;
+  const onSubmit = async (data) => {
+    try {
+      const result = await login({ email: data.email.trim(), password: data.password, rememberMe: data.rememberMe }).unwrap();
+      toast.success(t.successTitle, { toastId: "login-success" });
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      notifyError(authError(error, t.loginFailed));
     }
-
-    if (
-      error.code ===
-      "auth/account-exists-with-different-credential"
-    ) {
-      notifyError(
-        t.accountExists,
-      );
-
-      return;
-    }
-
-    if (
-      provider ===
-        "GitHub" &&
-      error.code ===
-        "auth/operation-not-allowed"
-    ) {
-      notifyError(
-        t.githubDisabled,
-      );
-
-      return;
-    }
-
-    notifyError(
-      provider ===
-        "Google"
-        ? t.googleFailed
-        : t.githubFailed,
-    );
   };
 
   const handleForgotPassword =
@@ -718,16 +560,7 @@ export default function LoginPage() {
           .toLowerCase();
 
       if (!email) {
-        showToast({
-          status:
-            "info",
-
-          title:
-            t.infoTitle,
-
-          description:
-            t.enterEmailBeforeReset,
-        });
+        toast.info(t.enterEmailBeforeReset);
 
         return;
       }
@@ -757,53 +590,11 @@ export default function LoginPage() {
           true,
         );
 
-        await sendPasswordResetEmail(
-          auth,
-          email,
-        );
+        await forgotPassword({ email }).unwrap();
 
-        showToast({
-          status:
-            "success",
-
-          title:
-            t.resetTitle,
-
-          description:
-            t.resetSent,
-        });
+        toast.success(t.resetSent);
       } catch (error) {
-        console.error(
-          "Password reset error:",
-          error,
-        );
-
-        switch (
-          error.code
-        ) {
-          case "auth/invalid-email":
-            notifyError(
-              t.invalidEmail,
-            );
-            break;
-
-          case "auth/too-many-requests":
-            notifyError(
-              t.tooMany,
-            );
-            break;
-
-          case "auth/network-request-failed":
-            notifyError(
-              t.network,
-            );
-            break;
-
-          default:
-            notifyError(
-              t.resetFailed,
-            );
-        }
+        notifyError(authError(error, t.resetFailed));
       } finally {
         setResetLoading(
           false,
@@ -813,17 +604,9 @@ export default function LoginPage() {
 
   return (
     <>
-      <AnimatedToastStack
-        toasts={
-          toasts
-        }
-        onDismiss={
-          dismissToast
-        }
-        position="top-right"
-        fixed
-        maxVisible={4}
-      />
+
+      {isSubmitting && <LoadingSpinner title="Signing in to NEXA" />}
+
 
       <main
         className={`auth-page ${
@@ -875,6 +658,9 @@ export default function LoginPage() {
               className="auth-form"
               onSubmit={handleSubmit(
                 onSubmit,
+                (validationErrors) => notifyError(
+                  validationErrors.email?.message || validationErrors.password?.message || t.wrongCredentials,
+                ),
               )}
               noValidate
             >
@@ -921,15 +707,6 @@ export default function LoginPage() {
                   />
                 </div>
 
-                {errors.email && (
-                  <p className="mt-1.5 text-xs font-medium text-red-500">
-                    {
-                      errors
-                        .email
-                        .message
-                    }
-                  </p>
-                )}
               </div>
 
               <div className="form-group">
@@ -1011,15 +788,6 @@ export default function LoginPage() {
                   </button>
                 </div>
 
-                {errors.password && (
-                  <p className="mt-1.5 text-xs font-medium text-red-500">
-                    {
-                      errors
-                        .password
-                        .message
-                    }
-                  </p>
-                )}
               </div>
 
               <div className="login-options">
@@ -1034,9 +802,8 @@ export default function LoginPage() {
                   <span className="custom-checkbox" />
 
                   <span className="checkbox-text">
-                    {
-                      t.remember
-                    }
+                    {t.remember}
+                    <span className="text-red-500 font-bold ml-1" style={{ color: "#ef4444", fontWeight: "bold", marginLeft: "4px" }}>*</span>
                   </span>
                 </label>
 
@@ -1068,53 +835,7 @@ export default function LoginPage() {
                   : t.login}
               </button>
 
-              <div className="auth-divider">
-                <span />
-
-                <p>
-                  {
-                    t.continueWith
-                  }
-                </p>
-
-                <span />
-              </div>
-
-              <div className="social-buttons">
-                <GoogleComponent
-                  label={
-                    t.google
-                  }
-                  onSuccess={
-                    showLoginSuccess
-                  }
-                  onError={(
-                    error,
-                  ) =>
-                    handleOAuthError(
-                      error,
-                      "Google",
-                    )
-                  }
-                />
-
-                <GithubComponent
-                  label={
-                    t.github
-                  }
-                  onSuccess={
-                    showLoginSuccess
-                  }
-                  onError={(
-                    error,
-                  ) =>
-                    handleOAuthError(
-                      error,
-                      "GitHub",
-                    )
-                  }
-                />
-              </div>
+              <SocialAuthButtons t={t} isKhmer={isKhmer} disabled={isSubmitting} />
 
               <p className="auth-switch-text">
                 {
