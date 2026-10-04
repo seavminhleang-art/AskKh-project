@@ -574,7 +574,7 @@ function ChampionsSection({
                 </span>
               )}
             </div>
-            <span className="absolute -bottom-1.5 -right-1.5 bg-zinc-900/90 dark:bg-zinc-800 text-white text-[14px] font-bold px-2 py-0.5 rounded-md shadow-xs border border-zinc-700/50">
+            <span className="absolute -bottom-1.5 -right-1.5 bg-zinc-900/90 dark:bg-zinc-800 text-white text-base font-bold px-2 py-0.5 rounded-md shadow-xs border border-zinc-700/50">
               Lv.{podium2.level}
             </span>
           </div>
@@ -657,7 +657,7 @@ function ChampionsSection({
                 </span>
               )}
             </div>
-            <span className="absolute -bottom-1.5 -right-1.5 bg-amber-600 text-white text-[14px] font-bold px-2 py-0.5 rounded-md shadow-xs border border-amber-500">
+            <span className="absolute -bottom-1.5 -right-1.5 bg-amber-600 text-white text-base font-bold px-2 py-0.5 rounded-md shadow-xs border border-amber-500">
               Lv.{podium1.level}
             </span>
           </div>
@@ -674,13 +674,13 @@ function ChampionsSection({
           </p>
 
           {/* Grandmaster Leader Tag */}
-          <span className="inline-block mt-2 px-3 py-0.5 rounded-full text-[14px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border border-amber-200/80">
+          <span className="inline-block mt-2 px-3 py-0.5 rounded-full text-base font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 border border-amber-200/80">
             {c.grandmasterTag}
           </span>
 
           {/* Champion Score Box */}
           <div className="w-full bg-amber-100/60 dark:bg-amber-900/30 border border-amber-200/80 dark:border-amber-700/50 py-3 px-4 rounded-xl flex items-center justify-between mt-4">
-            <span className="text-[14px] font-bold tracking-wider text-amber-900 dark:text-amber-300 uppercase">
+            <span className="text-base font-bold tracking-wider text-amber-900 dark:text-amber-300 uppercase">
               {c.championScore}
             </span>
             <span className="text-base font-black text-amber-900 dark:text-amber-100">
@@ -757,7 +757,7 @@ function ChampionsSection({
                 </span>
               )}
             </div>
-            <span className="absolute -bottom-1.5 -right-1.5 bg-zinc-900/90 dark:bg-zinc-800 text-white text-[14px] font-bold px-2 py-0.5 rounded-md shadow-xs border border-zinc-700/50">
+            <span className="absolute -bottom-1.5 -right-1.5 bg-zinc-900/90 dark:bg-zinc-800 text-white text-base font-bold px-2 py-0.5 rounded-md shadow-xs border border-zinc-700/50">
               Lv.{podium3.level}
             </span>
           </div>
@@ -1089,14 +1089,19 @@ export default function LeaderBoardComponent({
 
   const periodKeys = ["all", "month", "week"];
 
-  const leaderboardQueryKey = isAuthenticated ? `user:${user?.id ?? "authenticated"}` : "guest";
-  const query = useGetLeaderboardQuery({
-    period: periodKeys[period],
-    authKey: leaderboardQueryKey,
-  }, {
-    pollingInterval: 60000,
-    refetchOnMountOrArgChange: true,
-  });
+  const leaderboardQueryKey = isAuthenticated
+    ? `user:${user?.id ?? "authenticated"}`
+    : "guest";
+  const query = useGetLeaderboardQuery(
+    {
+      period: periodKeys[period],
+      authKey: leaderboardQueryKey,
+    },
+    {
+      pollingInterval: 60000,
+      refetchOnMountOrArgChange: true,
+    },
+  );
 
   const t = THEME;
   const c = COPY[lang];
@@ -1214,12 +1219,13 @@ export default function LeaderBoardComponent({
     const metric = Number(user[key] ?? 0);
     return Number.isFinite(metric) ? metric : 0;
   };
-  const sortedUsers = [...sourceUsers].sort((a, b) =>
-    scoreOf(b) - scoreOf(a) ||
-    metricOf(b, "answers") - metricOf(a, "answers") ||
-    metricOf(b, "solutions") - metricOf(a, "solutions") ||
-    metricOf(b, "helpful") - metricOf(a, "helpful") ||
-    String(a.id).localeCompare(String(b.id), undefined, { numeric: true }),
+  const sortedUsers = [...sourceUsers].sort(
+    (a, b) =>
+      scoreOf(b) - scoreOf(a) ||
+      metricOf(b, "answers") - metricOf(a, "answers") ||
+      metricOf(b, "solutions") - metricOf(a, "solutions") ||
+      metricOf(b, "helpful") - metricOf(a, "helpful") ||
+      String(a.id).localeCompare(String(b.id), undefined, { numeric: true }),
   );
   const users = sortedUsers.map((user, index) => ({
     ...user,
@@ -1411,7 +1417,7 @@ export default function LeaderBoardComponent({
                     <strong className="block text-base text-slate-900 dark:text-white font-bold">
                       {selectedHonor.badges} Badges
                     </strong>
-                    <span className="text-[14px] text-slate-500">
+                    <span className="text-base text-slate-500">
                       Earned honors
                     </span>
                   </div>
@@ -1425,7 +1431,7 @@ export default function LeaderBoardComponent({
                     <strong className="block text-base text-slate-900 dark:text-white font-bold">
                       {selectedHonor.returned} Returned
                     </strong>
-                    <span className="text-[14px] text-slate-500">
+                    <span className="text-base text-slate-500">
                       Lost & found recoveries
                     </span>
                   </div>
@@ -1439,7 +1445,7 @@ export default function LeaderBoardComponent({
                     <strong className="block text-base text-slate-900 dark:text-white font-bold">
                       {Number(selectedHonor.points).toLocaleString()} XP
                     </strong>
-                    <span className="text-[14px] text-slate-500">
+                    <span className="text-base text-slate-500">
                       Community Score
                     </span>
                   </div>
@@ -1453,7 +1459,7 @@ export default function LeaderBoardComponent({
                     <strong className="block text-base text-slate-900 dark:text-white font-bold">
                       {selectedHonor.tag || "Grandmaster"}
                     </strong>
-                    <span className="text-[14px] text-slate-500">
+                    <span className="text-base text-slate-500">
                       Campus Status
                     </span>
                   </div>
@@ -1508,7 +1514,7 @@ export default function LeaderBoardComponent({
                 )}
               </div>
               <div>
-                <span className="text-[14px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                <span className="text-base font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
                   {lang === "km" ? "ប្រគល់ផ្លាកសញ្ញាជូន" : "Awarding Badge To"}
                 </span>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-snug">

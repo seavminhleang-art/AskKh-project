@@ -16,7 +16,7 @@ import {
   Inbox,
   AlertCircle,
   RefreshCw,
-  X
+  X,
 } from "lucide-react";
 
 import { useWorkspaceDataQuery } from "@/features/workspace/workspaceApi";
@@ -30,11 +30,12 @@ function ReportAuthor({ item, darkMode }) {
   const scope = String(item.scope || item.visibility || item.reportScope || "")
     .trim()
     .toLowerCase();
-  const memberLabel = scope === "istad"
-    ? "ISTAD Member"
-    : scope === "public"
-      ? "Public Member"
-      : "Campus Member";
+  const memberLabel =
+    scope === "istad"
+      ? "ISTAD Member"
+      : scope === "public"
+        ? "Public Member"
+        : "Campus Member";
   const embeddedUser =
     item.reporter?.user ||
     item.reporter ||
@@ -52,14 +53,19 @@ function ReportAuthor({ item, darkMode }) {
     embeddedUser.username,
     embeddedUser.name,
     typeof item.reporter === "string" ? item.reporter : null,
-  ].find((value) => typeof value === "string" && value.trim())?.trim();
+  ]
+    .find((value) => typeof value === "string" && value.trim())
+    ?.trim();
   const userId = item.userId ?? item.reporterUserId ?? item.ownerId;
   const shouldLookup = userId != null && !embeddedName;
   const profileQuery = useGetUserByIdQuery(userId, {
     skip: !shouldLookup || !isAuthenticated,
   });
   const profile =
-    profileQuery.data?.data || profileQuery.data?.user || profileQuery.data || {};
+    profileQuery.data?.data ||
+    profileQuery.data?.user ||
+    profileQuery.data ||
+    {};
   const name =
     embeddedName ||
     profile.displayName ||
@@ -81,7 +87,10 @@ function ReportAuthor({ item, darkMode }) {
     profile.photoURL;
 
   return (
-    <div className="flex min-w-0 items-center gap-2.5 group/author" title={name}>
+    <div
+      className="flex min-w-0 items-center gap-2.5 group/author"
+      title={name}
+    >
       {avatar ? (
         <img
           src={formatMediaUrl(avatar)}
@@ -90,9 +99,9 @@ function ReportAuthor({ item, darkMode }) {
         />
       ) : (
         <span
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] font-normal shadow-sm transition-transform duration-300 group-hover/author:scale-105 ${
-            darkMode 
-              ? "bg-zinc-800 text-blue-400 border border-zinc-700" 
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-base font-normal shadow-sm transition-transform duration-300 group-hover/author:scale-105 ${
+            darkMode
+              ? "bg-zinc-800 text-blue-400 border border-zinc-700"
               : "bg-blue-50 text-blue-600 border border-blue-100"
           }`}
         >
@@ -101,12 +110,16 @@ function ReportAuthor({ item, darkMode }) {
       )}
       <div className="flex flex-col min-w-0">
         <span
-          className={`truncate text-[14px] font-normal tracking-tight ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+          className={`truncate text-base font-normal tracking-tight ${darkMode ? "text-slate-200" : "text-gray-800"}`}
         >
           {name}
         </span>
-        <span className={`text-[14px] font-normal ${darkMode ? "text-zinc-500" : "text-gray-400"}`}>
-          {scope === "istad" || scope === "public" ? memberLabel : "Verified Member"}
+        <span
+          className={`text-base font-normal ${darkMode ? "text-zinc-500" : "text-gray-400"}`}
+        >
+          {scope === "istad" || scope === "public"
+            ? memberLabel
+            : "Verified Member"}
         </span>
       </div>
     </div>
@@ -122,7 +135,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
   const [selectedLocation, setSelectedLocation] = useState("");
   const locationRows = rows(locationQuery.data);
   const categoryRows = rows(categoryQuery.data);
-  
+
   const items = rows(reports.data).map((item) => ({
     ...item,
     type: String(item.itemType || "").toUpperCase(),
@@ -229,7 +242,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
         <motion.span
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`inline-flex items-center gap-2 text-[14px] font-normal px-4 py-1.5 rounded-full mb-4 border shadow-sm transition-all duration-300 hover:scale-105 ${
+          className={`inline-flex items-center gap-2 text-base font-normal px-4 py-1.5 rounded-full mb-4 border shadow-sm transition-all duration-300 hover:scale-105 ${
             darkMode
               ? "bg-blue-950/80 text-blue-400 border-blue-900/80"
               : "bg-blue-50 text-[var(--color-brand-primary,#3b82f6)] border-blue-100"
@@ -237,7 +250,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
         >
           <ShieldCheck size={15} /> {t("feedBadge")}
         </motion.span>
-        
+
         <motion.h1
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -249,7 +262,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
             {t("feedHeroTitle2")}
           </span>
         </motion.h1>
-        
+
         <motion.p
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -272,19 +285,23 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
       {[reports, categoryQuery, locationQuery].map(
         (query, index) =>
           query.isError && (
-            <div 
-              key={index} 
+            <div
+              key={index}
               className={`max-w-4xl mx-auto mb-6 p-4 rounded-2xl flex items-center justify-between border ${
-                darkMode ? "bg-red-950/40 border-red-900/60 text-red-200" : "bg-red-50 border-red-200 text-red-800"
+                darkMode
+                  ? "bg-red-950/40 border-red-900/60 text-red-200"
+                  : "bg-red-50 border-red-200 text-red-800"
               }`}
             >
               <div className="flex items-center gap-3">
                 <AlertCircle size={20} className="shrink-0 text-red-500" />
-                <span className="text-[14px] font-normal">{message(query.error)}</span>
+                <span className="text-base font-normal">
+                  {message(query.error)}
+                </span>
               </div>
-              <button 
+              <button
                 onClick={query.refetch}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[14px] font-normal shadow-sm transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-base font-normal shadow-sm transition-colors"
               >
                 <RefreshCw size={14} /> Retry
               </button>
@@ -293,19 +310,20 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
       )}
 
       {reports.isFetching && (
-        <div className="flex items-center justify-center gap-2 mb-6 text-[14px] font-normal text-blue-500 animate-pulse">
+        <div className="flex items-center justify-center gap-2 mb-6 text-base font-normal text-blue-500 animate-pulse">
           <RefreshCw size={16} className="animate-spin" /> Loading reports…
         </div>
       )}
 
       {selectedLocation && (
-        <div className="max-w-7xl mx-auto px-4 mb-4 flex items-center justify-between p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-[14px]">
+        <div className="max-w-7xl mx-auto px-4 mb-4 flex items-center justify-between p-3 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-base">
           <span className="flex items-center gap-2 font-normal">
-            <MapPin size={16} className="text-blue-500" /> Filtered by active location location ID: {selectedLocation}
+            <MapPin size={16} className="text-blue-500" /> Filtered by active
+            location location ID: {selectedLocation}
           </span>
-          <button 
+          <button
             onClick={() => setSelectedLocation("")}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-500 text-white font-normal text-[14px] hover:bg-blue-600 transition-colors"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-blue-500 text-white font-normal text-base hover:bg-blue-600 transition-colors"
           >
             <X size={14} /> Clear location filter
           </button>
@@ -325,7 +343,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
               <button
                 key={tab.key}
                 onClick={() => handleTabChange(tab.key)}
-                className={`px-5 py-2.5 text-[14px] font-normal rounded-2xl transition-all duration-300 cursor-pointer ${
+                className={`px-5 py-2.5 text-base font-normal rounded-2xl transition-all duration-300 cursor-pointer ${
                   activeTab === tab.key
                     ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25"
                     : darkMode
@@ -346,7 +364,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                 placeholder={t("feedSearchPlaceholder")}
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className={`w-full rounded-2xl pl-10 pr-4 py-2.5 text-[14px] transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500/40 shadow-sm ${
+                className={`w-full rounded-2xl pl-10 pr-4 py-2.5 text-base transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500/40 shadow-sm ${
                   darkMode
                     ? "bg-zinc-900/90 border border-zinc-800 text-slate-100 placeholder-zinc-500"
                     : "bg-white border border-gray-200/80 text-gray-800 placeholder-gray-400"
@@ -362,7 +380,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
               <select
                 value={selectedCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className={`flex-1 sm:flex-initial rounded-2xl px-4 py-2.5 text-[14px] outline-none cursor-pointer font-normal shadow-sm transition-all duration-300 ${
+                className={`flex-1 sm:flex-initial rounded-2xl px-4 py-2.5 text-base outline-none cursor-pointer font-normal shadow-sm transition-all duration-300 ${
                   darkMode
                     ? "bg-zinc-900/90 border border-zinc-800 text-slate-200"
                     : "bg-white border border-gray-200/80 text-gray-800"
@@ -372,7 +390,11 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                   <option
                     key={i}
                     value={cat.name}
-                    className={darkMode ? "bg-zinc-900 text-slate-100" : "bg-white text-gray-800"}
+                    className={
+                      darkMode
+                        ? "bg-zinc-900 text-slate-100"
+                        : "bg-white text-gray-800"
+                    }
                   >
                     {cat.name}
                   </option>
@@ -382,16 +404,30 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
               <select
                 value={sortBy}
                 onChange={handleSortChange}
-                className={`flex-1 sm:flex-initial rounded-2xl px-4 py-2.5 text-[14px] outline-none cursor-pointer font-normal shadow-sm transition-all duration-300 ${
+                className={`flex-1 sm:flex-initial rounded-2xl px-4 py-2.5 text-base outline-none cursor-pointer font-normal shadow-sm transition-all duration-300 ${
                   darkMode
                     ? "bg-zinc-900/90 border border-zinc-800 text-slate-200"
                     : "bg-white border border-gray-200/80 text-gray-800"
                 }`}
               >
-                <option value="Newest" className={darkMode ? "bg-zinc-900 text-slate-100" : "bg-white text-gray-800"}>
+                <option
+                  value="Newest"
+                  className={
+                    darkMode
+                      ? "bg-zinc-900 text-slate-100"
+                      : "bg-white text-gray-800"
+                  }
+                >
                   {t("feedSortNewest")}
                 </option>
-                <option value="Oldest" className={darkMode ? "bg-zinc-900 text-slate-100" : "bg-white text-gray-800"}>
+                <option
+                  value="Oldest"
+                  className={
+                    darkMode
+                      ? "bg-zinc-900 text-slate-100"
+                      : "bg-white text-gray-800"
+                  }
+                >
                   {t("feedSortOldest")}
                 </option>
               </select>
@@ -403,7 +439,9 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Feed List (Left 3 columns) */}
           <div className="lg:col-span-3 space-y-5">
-            {!reports.isLoading && !reports.isError && filteredItems.length === 0 ? (
+            {!reports.isLoading &&
+            !reports.isError &&
+            filteredItems.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.98 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -413,14 +451,27 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                     : "bg-white border-gray-100 text-gray-500 shadow-xl shadow-gray-100/50"
                 }`}
               >
-                <div className={`w-16 h-16 rounded-2xl grid place-items-center mb-4 ${darkMode ? "bg-zinc-800 text-blue-400" : "bg-blue-50 text-blue-600"}`}>
+                <div
+                  className={`w-16 h-16 rounded-2xl grid place-items-center mb-4 ${darkMode ? "bg-zinc-800 text-blue-400" : "bg-blue-50 text-blue-600"}`}
+                >
                   <Inbox size={32} />
                 </div>
-                <h3 className={`text-[14px] font-normal mb-1 ${darkMode ? "text-slate-200" : "text-gray-800"}`}>No items found</h3>
-                <p className="text-[14px] max-w-sm mb-6">{t("feedNoItemsFound")}</p>
+                <h3
+                  className={`text-base font-normal mb-1 ${darkMode ? "text-slate-200" : "text-gray-800"}`}
+                >
+                  No items found
+                </h3>
+                <p className="text-base max-w-sm mb-6">
+                  {t("feedNoItemsFound")}
+                </p>
                 <button
-                  onClick={() => { setSearchQuery(""); setSelectedCategory("All Categories"); setSelectedLocation(""); setActiveTab("All Items"); }}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-normal text-[14px] shadow-md transition-all"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("All Categories");
+                    setSelectedLocation("");
+                    setActiveTab("All Items");
+                  }}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-normal text-base shadow-md transition-all"
                 >
                   Reset all filters
                 </button>
@@ -444,7 +495,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                       {/* Status Badge */}
                       <div className="absolute top-5 right-5 z-10">
                         <span
-                          className={`inline-flex items-center gap-1.5 text-[14px] font-normal px-3.5 py-1.5 rounded-full uppercase tracking-wider shadow-sm transition-transform duration-300 group-hover:scale-105 ${
+                          className={`inline-flex items-center gap-1.5 text-base font-normal px-3.5 py-1.5 rounded-full uppercase tracking-wider shadow-sm transition-transform duration-300 group-hover:scale-105 ${
                             item.type === "LOST"
                               ? darkMode
                                 ? "bg-red-950/80 text-red-400 border border-red-900/60"
@@ -454,14 +505,18 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                                 : "bg-emerald-50 text-emerald-600 border border-emerald-100"
                           }`}
                         >
-                          {item.type === "LOST" ? t("recStatusLost") : t("recStatusFound")}
+                          {item.type === "LOST"
+                            ? t("recStatusLost")
+                            : t("recStatusFound")}
                         </span>
                       </div>
 
                       {/* Image Thumbnail */}
                       <div
                         className={`w-full sm:w-48 h-44 rounded-2xl overflow-hidden flex-shrink-0 flex items-center justify-center relative border ${
-                          darkMode ? "bg-zinc-950/60 border-zinc-800/60" : "bg-gray-50 border-gray-100"
+                          darkMode
+                            ? "bg-zinc-950/60 border-zinc-800/60"
+                            : "bg-gray-50 border-gray-100"
                         }`}
                       >
                         {item.image ? (
@@ -475,9 +530,13 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                             className="w-full h-full object-cover transform group-hover:scale-110 transition duration-700 ease-out"
                           />
                         ) : (
-                          <div className={`flex flex-col items-center justify-center gap-1.5 ${darkMode ? "text-zinc-600" : "text-gray-300"}`}>
+                          <div
+                            className={`flex flex-col items-center justify-center gap-1.5 ${darkMode ? "text-zinc-600" : "text-gray-300"}`}
+                          >
                             <Sparkles size={24} />
-                            <span className="text-[14px] font-normal tracking-wide uppercase">No Image</span>
+                            <span className="text-base font-normal tracking-wide uppercase">
+                              No Image
+                            </span>
                           </div>
                         )}
                       </div>
@@ -486,23 +545,25 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                       <div className="flex-1 flex flex-col justify-between">
                         <div>
                           {/* Meta attributes */}
-                          <div className="flex items-center gap-4 text-[14px] font-normal mb-2.5">
+                          <div className="flex items-center gap-4 text-base font-normal mb-2.5">
                             <span className="flex items-center gap-1.5 text-blue-500 bg-blue-500/10 px-2.5 py-1 rounded-lg">
                               <MapPin size={13} /> {item.location}
                             </span>
-                            <span className={`flex items-center gap-1.5 ${darkMode ? "text-zinc-400" : "text-gray-500"}`}>
+                            <span
+                              className={`flex items-center gap-1.5 ${darkMode ? "text-zinc-400" : "text-gray-500"}`}
+                            >
                               <Clock size={13} /> {item.timeAgo}
                             </span>
                           </div>
 
                           <h3
-                            className={`text-[14px] font-normal mb-2 tracking-tight transition-colors duration-200 group-hover:text-blue-500 ${darkMode ? "text-slate-100" : "text-gray-900"}`}
+                            className={`text-base font-normal mb-2 tracking-tight transition-colors duration-200 group-hover:text-blue-500 ${darkMode ? "text-slate-100" : "text-gray-900"}`}
                           >
                             {item.title}
                           </h3>
 
                           <p
-                            className={`text-[14px] leading-relaxed line-clamp-2 mb-4 ${darkMode ? "text-zinc-400" : "text-gray-600"}`}
+                            className={`text-base leading-relaxed line-clamp-2 mb-4 ${darkMode ? "text-zinc-400" : "text-gray-600"}`}
                           >
                             {item.description}
                           </p>
@@ -532,7 +593,9 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                                   : "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20"
                             }`}
                           >
-                            {item.type === "FOUND" ? t("recVerifyBtn") : "View details"}
+                            {item.type === "FOUND"
+                              ? t("recVerifyBtn")
+                              : "View details"}
                           </motion.button>
                         </div>
                       </div>
@@ -563,7 +626,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
             >
               <div className="flex items-center justify-between mb-4">
                 <span
-                  className={`inline-flex items-center gap-1.5 text-[14px] font-normal px-3 py-1.5 rounded-full ${
+                  className={`inline-flex items-center gap-1.5 text-base font-normal px-3 py-1.5 rounded-full ${
                     darkMode
                       ? "bg-blue-950/80 text-blue-400 border border-blue-900/60"
                       : "bg-blue-50 text-blue-600 border border-blue-100"
@@ -587,7 +650,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                     }}
                     whileHover={{ x: 4 }}
                     transition={{ duration: 0.15 }}
-                    className={`flex items-center justify-between text-[14px] cursor-pointer p-2.5 rounded-2xl transition-all ${
+                    className={`flex items-center justify-between text-base cursor-pointer p-2.5 rounded-2xl transition-all ${
                       selectedCategory === cat.name
                         ? "font-normal text-white bg-blue-600 shadow-md shadow-blue-500/20"
                         : darkMode
@@ -597,10 +660,12 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                   >
                     <span className="truncate pr-2">{cat.name}</span>
                     <span
-                      className={`text-[14px] px-2 py-0.5 rounded-full font-normal ${
-                        selectedCategory === cat.name 
-                          ? "bg-blue-700 text-white" 
-                          : darkMode ? "bg-zinc-800 text-zinc-400" : "bg-gray-100 text-gray-500"
+                      className={`text-base px-2 py-0.5 rounded-full font-normal ${
+                        selectedCategory === cat.name
+                          ? "bg-blue-700 text-white"
+                          : darkMode
+                            ? "bg-zinc-800 text-zinc-400"
+                            : "bg-gray-100 text-gray-500"
                       }`}
                     >
                       {cat.count}
@@ -620,7 +685,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
             >
               <div className="flex items-center justify-between mb-4">
                 <span
-                  className={`inline-flex items-center gap-1.5 text-[14px] font-normal px-3 py-1.5 rounded-full ${
+                  className={`inline-flex items-center gap-1.5 text-base font-normal px-3 py-1.5 rounded-full ${
                     darkMode
                       ? "bg-pink-950/80 text-pink-400 border border-pink-900/60"
                       : "bg-pink-50 text-pink-600 border border-pink-100"
@@ -644,7 +709,7 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                     }}
                     whileHover={{ x: 4 }}
                     transition={{ duration: 0.15 }}
-                    className={`flex items-center justify-between text-[14px] cursor-pointer p-2.5 rounded-2xl transition-all ${
+                    className={`flex items-center justify-between text-base cursor-pointer p-2.5 rounded-2xl transition-all ${
                       selectedLocation === loc.id
                         ? "font-normal text-white bg-pink-600 shadow-md shadow-pink-500/20"
                         : darkMode
@@ -654,10 +719,12 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
                   >
                     <span className="truncate pr-2">{loc.name}</span>
                     <span
-                      className={`text-[14px] px-2 py-0.5 rounded-full font-normal ${
-                        selectedLocation === loc.id 
-                          ? "bg-pink-700 text-white" 
-                          : darkMode ? "bg-zinc-800 text-zinc-400" : "bg-gray-100 text-gray-500"
+                      className={`text-base px-2 py-0.5 rounded-full font-normal ${
+                        selectedLocation === loc.id
+                          ? "bg-pink-700 text-white"
+                          : darkMode
+                            ? "bg-zinc-800 text-zinc-400"
+                            : "bg-gray-100 text-gray-500"
                       }`}
                     >
                       {loc.count}
@@ -674,13 +741,16 @@ export default function ItemFeedView({ onOpenReport, darkMode }) {
               className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/25"
             >
               <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-              <h4 className="font-normal text-[14px] mb-1">Lost or found something?</h4>
-              <p className="text-[14px] text-blue-100 mb-5 leading-relaxed">
-                Create a report instantly to notify the campus community and track status updates.
+              <h4 className="font-normal text-base mb-1">
+                Lost or found something?
+              </h4>
+              <p className="text-base text-blue-100 mb-5 leading-relaxed">
+                Create a report instantly to notify the campus community and
+                track status updates.
               </p>
               <button
                 onClick={onOpenReport}
-                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-normal py-3 px-4 rounded-2xl text-[14px] transition-all duration-200 flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+                className="w-full bg-white text-blue-600 hover:bg-blue-50 font-normal py-3 px-4 rounded-2xl text-base transition-all duration-200 flex items-center justify-center gap-2 shadow-lg cursor-pointer"
               >
                 <PlusCircle size={16} /> {t("feedReportBtn")}
               </button>
